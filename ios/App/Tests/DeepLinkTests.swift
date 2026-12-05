@@ -19,6 +19,10 @@ final class DeepLinkTests: XCTestCase {
         XCTAssertEqual(r("openpride://concierge"), .concierge)
         XCTAssertEqual(r("openpride://organizations/x"), .route(.organization("x")))
         XCTAssertEqual(r("openpride://news/n1"), .route(.news("n1")))
+        XCTAssertEqual(r("openpride://news"), .tab(.news))
+        XCTAssertEqual(r("openpride://me"), .tab(.myLife))
+        XCTAssertEqual(r("https://openpride.run/pt/events"), .tab(.discover))
+        XCTAssertEqual(r("openpride://community"), .tab(.community))
     }
 
     func testRejectsForeignHostsAndUnsafeSegments() {

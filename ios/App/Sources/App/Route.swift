@@ -35,12 +35,14 @@ enum Route: Hashable {
 /// Where a URL should take the user.
 enum DeepLink: Equatable {
     case route(Route)
+    case tab(AppTab)
     case concierge
 
     /// Tab that owns a route on iPhone (and the sidebar selection on iPad).
     var tab: AppTab? {
         switch self {
         case .concierge: return nil
+        case .tab(let t): return t
         case .route(let r):
             switch r {
             case .event, .organization, .organizations, .resources: return .discover

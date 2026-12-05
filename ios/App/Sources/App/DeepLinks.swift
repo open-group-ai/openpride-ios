@@ -28,9 +28,13 @@ enum DeepLinks {
 
         switch head {
         case "concierge": return .concierge
-        case "events": return valid ? .route(.event(arg!)) : nil
+        case "home": return .tab(.home)
+        case "discover": return .tab(.discover)
+        case "community": return .tab(.community)
+        case "me", "my-life": return .tab(.myLife)
+        case "events": return valid ? .route(.event(arg!)) : (arg == nil ? .tab(.discover) : nil)
         case "groups": return valid ? .route(.group(arg!)) : .route(.groups)
-        case "news": return valid ? .route(.news(arg!)) : nil
+        case "news": return valid ? .route(.news(arg!)) : (arg == nil ? .tab(.news) : nil)
         case "organizations", "orgs": return valid ? .route(.organization(arg!)) : .route(.organizations)
         case "resources": return .route(.resources)
         default: return nil

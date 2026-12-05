@@ -146,6 +146,9 @@ final class AppModel {
         switch link {
         case .concierge:
             showConcierge = true
+        case .tab(let t):
+            showConcierge = false
+            selectedTab = t
         case .route(let r):
             showConcierge = false
             let tab = link.tab ?? .discover
