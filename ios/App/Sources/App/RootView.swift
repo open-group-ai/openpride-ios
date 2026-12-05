@@ -1,0 +1,115 @@
+import SwiftUI
+
+struct RootView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        @Bindable var app = app
+        SwiftUI.Group {
+            if sizeClass == .regular { splitLayout } else { tabLayout }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if !app.network.isOnline { OfflineBanner().transition(.move(edge: .top)) }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: app.network.isOnline)
+        .sheet(isPresented: $app.showConcierge) { ConciergeScreen() }
+        .sheet(isPresented: $app.showSignIn) { SignInScreen() }
+    }
+
+    private var tabLayout: some View {
+        @Bindable var app = app
+        return TabView(selection: $app.selectedTab) {
+            ForEach(AppTab.allCases) { tab in
+                TabRoot(tab: tab)
+                    .tabItem { Label(tab.title, systemImage: tab.systemImage) }
+                    .tag(tab)
+            }
+        }
+    }
+
+    private var splitLayout: some View {
+        NavigationSplitView {
+            List {
+                Section {
+                    ForEach(AppTab.allCases) { tab in
+                        Button { app.selectedTab = tab } label: {
+                            Label(tab.title, systemImage: tab.systemImage)
+                                .font(OP.F.bodyBold)
+                                .frame(maxWidth: .infinity, minHeight: OP.S.touch, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(app.selectedTab == tab ? OP.C.accentSoft : Color.clear)
+                        .accessibilityAddTraits(app.selectedTab == tab ? [.isSelected] : [])
+                    }
+                }
+                Section {
+                    Button { app.showConcierge = true } label: {
+                        Label(L("concierge.title"), systemImage: "sparkles").font(OP.F.bodyBold)
+                            .frame(maxWidth: .infinity, minHeight: OP.S.touch, alignment: .leading)
+                    }
+                    .foregroundStyle(OP.C.accent)
+                }
+            }
+            .navigationTitle("OpenPride")
+            .safeAreaInset(edge: .top) { PrideBar(height: 3).padding(.horizontal, OP.S.m) }
+        } detail: {
+            TabRoot(tab: app.selectedTab).id(app.selectedTab)
+        }
+    }
+}
+
+/// One tab's navigation stack, with the concierge in the toolbar.
+struct TabRoot: View {
+    let tab: AppTab
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        NavigationStack(path: app.path(for: tab)) {
+            root
+                .navigationDestination(for: Route.self) { RouteView(route: $0) }
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { app.showConcierge = true } label: {
+                            Image(systemName: "sparkles").frame(minWidth: OP.S.touch, minHeight: OP.S.touch)
+                        }
+                        .accessibilityLabel(L("concierge.title"))
+                        .accessibilityIdentifier("concierge.toolbar")
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder private var root: some View {
+        switch tab {
+        case .home: HomeScreen()
+        case .discover: DiscoverScreen()
+        case .community: CommunityScreen()
+        case .news: NewsListScreen()
+        case .myLife: MyLifeScreen()
+        }
+    }
+}
+
+struct RouteView: View {
+    let route: Route
+    var body: some View {
+        switch route {
+        case .event(let ref): EventDetailScreen(ref: ref)
+        case .group(let slug): GroupDetailScreen(slug: slug)
+        case .news(let id): NewsDetailScreen(id: id)
+        case .organization(let slug): OrganizationDetailScreen(slug: slug)
+        case .organizations: OrganizationsScreen()
+        case .resources: ResourcesScreen()
+        case .groups: GroupsScreen()
+        case .rsvps: RSVPsScreen()
+        case .saved: SavedScreen()
+        case .plans: PlansScreen()
+        case .notifications: NotificationsScreen()
+        case .profile: ProfileEditorScreen()
+        case .privacy: PrivacyScreen()
+        }
+    }
+}

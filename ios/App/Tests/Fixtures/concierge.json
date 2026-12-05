@@ -1,0 +1,5 @@
+{"runId":"0b6e3f9a-2c1d-4e5f-8a7b-9c0d1e2f3a4b","reply":"Encontrei 1 evento que corresponde. Qual é o orçamento por pessoa?","intent":{"intent":"plan","city":"Lisboa","categories":[],"budget_max":null,"free_only":false},"ai":false,
+"events":[{"id":"5f0c7a4e-1b7a-4a39-9d55-0b6a8c1d2e01","slug":"lisbon-pride-march-2027","title":"Marcha","category":"pride","starts_at":"2027-06-19T15:00:00.000Z","city":"Lisboa","is_free":true,"cost_min":null,"source_kind":"organizer","is_demo":true,"going_count":3}],
+"resources":[],"news":[],
+"proposedActions":[{"type":"save_event","eventId":"5f0c7a4e-1b7a-4a39-9d55-0b6a8c1d2e01","label":"Marcha"},{"type":"create_plan","title":"Plano de fim de semana · Lisboa","notes":"","eventIds":["5f0c7a4e-1b7a-4a39-9d55-0b6a8c1d2e01"],"startsOn":"2027-06-18","label":"Plano de fim de semana · Lisboa"},{"type":"create_event_draft","draft":{"title":"x"},"uncertain":["starts_at"],"label":"Rascunho"}],
+"missing":["budget"],"steps":[{"label":"understood_request_basic","ok":true},{"label":"searched_events","ok":true}],"signedIn":true}

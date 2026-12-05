@@ -1,0 +1,150 @@
+import SwiftUI
+
+struct HomeScreen: View {
+    @Environment(AppModel.self) private var app
+    @State private var home: LoadState<HomeResponse> = .idle
+    @State private var upcoming: LoadState<[Event]> = .idle
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: OP.S.l) {
+                header
+                ConciergeEntryCard()
+                if app.isSignedIn { signedIn } else { signedOut }
+            }
+            .padding(OP.S.gutter)
+            .frame(maxWidth: 820)
+            .frame(maxWidth: .infinity)
+        }
+        .background(OP.C.bg2)
+        .navigationTitle(L("tab.home"))
+        .refreshable { await load() }
+        .task(id: app.sessionEpoch) { await load() }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: OP.S.xs) {
+            PrideBar()
+            if let u = app.user {
+                Text(Lf("home.greeting %@", u.chosenName?.nilIfEmpty ?? u.displayName)).font(OP.F.h1)
+            } else {
+                Text(L("home.welcome")).font(OP.F.h1)
+                Text(L("home.tagline")).font(OP.F.body).foregroundStyle(OP.C.sub)
+            }
+        }
+    }
+
+    @ViewBuilder private var signedIn: some View {
+        StateSwitch(state: home, retry: load) { h in
+            VStack(alignment: .leading, spacing: OP.S.l) {
+                if h.going.isEmpty && h.saved.isEmpty && h.plans.isEmpty && h.followedOrgEvents.isEmpty && h.groupsActivity.isEmpty {
+                    EmptyStateView(title: L("home.empty.title"), message: L("home.empty.message"), systemImage: "calendar.badge.plus")
+                }
+                eventSection(L("home.going"), h.going)
+                eventSection(L("home.saved"), h.saved)
+                if !h.plans.isEmpty {
+                    SectionHeader(title: L("home.plans"))
+                    ForEach(h.plans) { p in
+                        NavigationLink(value: Route.plans) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: OP.S.xxs) {
+                                    Text(p.title).font(OP.F.headline)
+                                    if let d = OPJSON.date(p.startsOn) { Text(L10n.day(d)).font(OP.F.sub).foregroundStyle(OP.C.sub) }
+                                }
+                                Spacer()
+                                Text(Lf("plans.items %lld", p.items ?? 0)).font(OP.F.sub).foregroundStyle(OP.C.sub)
+                            }.opCard()
+                        }.buttonStyle(.plain)
+                    }
+                }
+                eventSection(L("home.followed"), h.followedOrgEvents)
+                if !h.groupsActivity.isEmpty {
+                    SectionHeader(title: L("home.groupsActivity"))
+                    ForEach(h.groupsActivity) { a in
+                        NavigationLink(value: Route.group(a.groupSlug ?? "")) {
+                            VStack(alignment: .leading, spacing: OP.S.xxs) {
+                                Text(a.groupName ?? "").font(OP.F.captionBold).foregroundStyle(OP.C.accent)
+                                Text(a.body).font(OP.F.body).lineLimit(3)
+                                Text("\(a.author ?? "") · \(L10n.relative(a.createdAt))").font(OP.F.caption).foregroundStyle(OP.C.sub)
+                            }.opCard()
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(a.groupSlug == nil)
+                    }
+                }
+                if !h.notifications.isEmpty {
+                    NavigationLink(value: Route.notifications) {
+                        Label(Lf("home.notifications %lld", h.notifications.filter { $0.readAt == nil }.count), systemImage: "bell")
+                            .font(OP.F.bodyBold).opCard()
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var signedOut: some View {
+        VStack(alignment: .leading, spacing: OP.S.m) {
+            SectionHeader(title: L("home.upcoming"))
+            StateSwitch(state: upcoming, isEmpty: { $0.isEmpty }, emptyTitle: L("events.empty.title"),
+                        emptyMessage: L("events.empty.message"), emptyIcon: "calendar", retry: load) { events in
+                LazyVStack(spacing: OP.S.s) {
+                    ForEach(events) { e in
+                        NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain)
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: OP.S.s) {
+                Text(L("home.join.title")).font(OP.F.h3)
+                Text(L("home.join.message")).font(OP.F.sub).foregroundStyle(OP.C.sub)
+                Button(L("auth.signIn")) { app.presentSignIn() }.buttonStyle(.opPrimary)
+            }.opCard()
+        }
+    }
+
+    @ViewBuilder private func eventSection(_ title: String, _ events: [Event]) -> some View {
+        if !events.isEmpty {
+            SectionHeader(title: title)
+            ForEach(events) { e in
+                NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func load() async {
+        if app.isSignedIn {
+            if home.value == nil { home = .loading }
+            do { home = .loaded(try await app.api.home()) }
+            catch { home = .failed(error.asAPIError) }
+        } else {
+            home = .idle
+            if upcoming.value == nil { upcoming = .loading }
+            do { upcoming = .loaded(try await app.api.events(EventFilters(), limit: 8)) }
+            catch { upcoming = .failed(error.asAPIError) }
+        }
+    }
+}
+
+struct ConciergeEntryCard: View {
+    @Environment(AppModel.self) private var app
+    var body: some View {
+        Button { app.showConcierge = true } label: {
+            HStack(alignment: .top, spacing: OP.S.m) {
+                Image(systemName: "sparkles").font(.title2).foregroundStyle(OP.C.onAccent)
+                    .frame(width: 48, height: 48).background(OP.C.accent, in: RoundedRectangle(cornerRadius: OP.R.md))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: OP.S.xxs) {
+                    Text(L("concierge.title")).font(OP.F.h3).foregroundStyle(OP.C.ink)
+                    Text(L("concierge.entry")).font(OP.F.sub).foregroundStyle(OP.C.sub).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(OP.C.sub).accessibilityHidden(true)
+            }
+            .padding(OP.S.m)
+            .background(OP.C.accentSoft, in: RoundedRectangle(cornerRadius: OP.R.lg))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("concierge.entry")
+    }
+}

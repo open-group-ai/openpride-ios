@@ -1,0 +1,173 @@
+import SwiftUI
+
+enum NewsTopics { static let all = ["rights", "culture", "sports", "community", "health", "politics", "world"] }
+
+struct NewsListScreen: View {
+    @Environment(AppModel.self) private var app
+    @State private var topic = ""
+    @State private var state: LoadState<[NewsItem]> = .idle
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: OP.S.m) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: OP.S.xs) {
+                        FilterChip(title: L("news.all"), isOn: Binding(get: { topic.isEmpty }, set: { if $0 { topic = "" } }))
+                        ForEach(NewsTopics.all, id: \.self) { t in
+                            FilterChip(title: L("news.topic.\(t)"), isOn: Binding(get: { topic == t }, set: { topic = $0 ? t : "" }))
+                        }
+                    }
+                }
+                Text(L("news.sourcedNote")).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                StateSwitch(state: state, isEmpty: { $0.isEmpty }, emptyTitle: L("news.empty.title"),
+                            emptyMessage: L("news.empty.message"), emptyIcon: "newspaper", retry: load) { items in
+                    LazyVStack(spacing: OP.S.s) {
+                        ForEach(items) { n in
+                            NavigationLink(value: Route.news(n.id)) { NewsRow(item: n) }.buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .padding(OP.S.gutter)
+            .frame(maxWidth: 760).frame(maxWidth: .infinity)
+        }
+        .background(OP.C.bg2)
+        .navigationTitle(L("tab.news"))
+        .refreshable { await load() }
+        .task(id: topic) { await load() }
+    }
+
+    private func load() async {
+        if state.value == nil { state = .loading }
+        do { state = .loaded(try await app.api.news(topic: topic)) }
+        catch is CancellationError {}
+        catch { state = .failed(error.asAPIError) }
+    }
+}
+
+struct NewsRow: View {
+    let item: NewsItem
+    var body: some View {
+        VStack(alignment: .leading, spacing: OP.S.xs) {
+            HStack(spacing: OP.S.xs) {
+                Text(item.sourceName ?? "").font(OP.F.captionBold).foregroundStyle(OP.C.accent)
+                if let k = item.kind { Badge(text: L("news.kind.\(k)")) }
+                if item.status == "retracted" { Badge(text: L("news.retracted"), tone: .warning) }
+                Spacer()
+                Text(L10n.relative(item.publishedAt)).font(OP.F.caption).foregroundStyle(OP.C.sub)
+            }
+            Text(item.title).font(OP.F.headline).multilineTextAlignment(.leading)
+            if let s = item.localizedSummary(locale: L10n.apiLocale), !s.isEmpty {
+                Text(s).font(OP.F.sub).foregroundStyle(OP.C.sub).lineLimit(3)
+                Label(L("news.aiSummary"), systemImage: "sparkles").font(OP.F.caption).foregroundStyle(OP.C.sub)
+            } else if let e = item.excerpt, !e.isEmpty {
+                Text(e).font(OP.F.sub).foregroundStyle(OP.C.sub).lineLimit(3)
+            }
+        }
+        .opCard()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct NewsDetailScreen: View {
+    let id: String
+    @Environment(AppModel.self) private var app
+    @State private var state: LoadState<NewsDetailResponse> = .idle
+    @State private var safari: IdentifiableURL?
+    @State private var showReport = false
+    @State private var saved = false
+
+    var body: some View {
+        ScrollView {
+            StateSwitch(state: state, retry: load) { d in content(d) }
+                .padding(OP.S.gutter)
+                .frame(maxWidth: 760).frame(maxWidth: .infinity)
+        }
+        .navigationTitle(L("tab.news"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+        .safariSheet($safari)
+        .sheet(isPresented: $showReport) { ReportSheet(targetKind: "news", targetId: id) }
+    }
+
+    @ViewBuilder private func content(_ d: NewsDetailResponse) -> some View {
+        let n = d.news
+        VStack(alignment: .leading, spacing: OP.S.m) {
+            HStack(spacing: OP.S.xs) {
+                if let k = n.kind { Badge(text: L("news.kind.\(k)"), tone: .accent) }
+                ForEach(n.topics ?? [], id: \.self) { Badge(text: L("news.topic.\($0)")) }
+            }
+            if n.status == "retracted" {
+                Label(L("news.retractedNote"), systemImage: "exclamationmark.triangle").font(OP.F.subBold).foregroundStyle(OP.C.amber)
+            }
+            Text(n.title).font(OP.F.h1).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: OP.S.xxs) {
+                Text(Lf("news.source %@", n.sourceName ?? "")).font(OP.F.subBold)
+                if let owner = n.sourceOwner, !owner.isEmpty { Text(owner).font(OP.F.caption).foregroundStyle(OP.C.sub) }
+                if let p = OPJSON.date(n.publishedAt) { Text(L10n.dateTime(p)).font(OP.F.caption).foregroundStyle(OP.C.sub) }
+            }
+            if let s = n.localizedSummary(locale: L10n.apiLocale), !s.isEmpty {
+                VStack(alignment: .leading, spacing: OP.S.xs) {
+                    Label(L("news.aiSummary"), systemImage: "sparkles").font(OP.F.captionBold).foregroundStyle(OP.C.accent)
+                    Text(s).font(OP.F.body)
+                    Text(L("news.aiSummaryNote")).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                }
+                .padding(OP.S.m)
+                .background(OP.C.accentSoft, in: RoundedRectangle(cornerRadius: OP.R.md))
+            } else if let e = n.excerpt, !e.isEmpty {
+                Text(e).font(OP.F.body)
+            }
+            if let url = n.url.flatMap(URL.init(string:)) {
+                Button { safari = IdentifiableURL(url: url) } label: {
+                    Label(L("news.readOriginal"), systemImage: "safari")
+                }
+                .buttonStyle(.opPrimary)
+                .accessibilityHint(L("a11y.opensWebsite"))
+            }
+            HStack(spacing: OP.S.s) {
+                Button { Task { await toggleSave(n) } } label: {
+                    Label(saved ? L("event.saved") : L("event.save"), systemImage: saved ? "bookmark.fill" : "bookmark")
+                }.buttonStyle(.opSecondary)
+                if let url = n.url.flatMap(URL.init(string:)) {
+                    ShareLink(item: url) { Label(L("common.share"), systemImage: "square.and.arrow.up") }.buttonStyle(.opSecondary)
+                }
+            }
+            if let c = d.corrections, !c.isEmpty {
+                SectionHeader(title: L("news.corrections"))
+                ForEach(c, id: \.self) { corr in
+                    VStack(alignment: .leading, spacing: OP.S.xxs) {
+                        Text(corr.note).font(OP.F.sub)
+                        Text(L10n.relative(corr.createdAt)).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                    }.opCard()
+                }
+            }
+            if let r = d.related, !r.isEmpty {
+                SectionHeader(title: L("news.related"))
+                ForEach(r) { item in
+                    NavigationLink(value: Route.news(item.id)) {
+                        VStack(alignment: .leading, spacing: OP.S.xxs) {
+                            Text(item.sourceName ?? "").font(OP.F.captionBold).foregroundStyle(OP.C.accent)
+                            Text(item.title).font(OP.F.subBold)
+                        }.opCard()
+                    }.buttonStyle(.plain)
+                }
+            }
+            Button { showReport = true } label: { Label(L("report.action"), systemImage: "flag").font(OP.F.sub).frame(minHeight: OP.S.touch) }
+                .foregroundStyle(OP.C.sub)
+        }
+    }
+
+    private func load() async {
+        if state.value == nil { state = .loading }
+        do { state = .loaded(try await app.api.newsItem(id)) }
+        catch is CancellationError {}
+        catch { state = .failed(error.asAPIError) }
+    }
+
+    private func toggleSave(_ n: NewsItem) async {
+        guard app.isSignedIn else { app.presentSignIn(); return }
+        let want = !saved
+        saved = want
+        do { saved = try await app.api.setSaved(kind: "news", id: n.id, saved: want) } catch { saved = !want }
+    }
+}

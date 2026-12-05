@@ -1,0 +1,89 @@
+# XcodeGen mirror of ios/Project.swift for build hosts without Tuist (Mac128 has XcodeGen).
+# Generate from ios/:  xcodegen generate
+# Project.swift stays the source of truth: when it changes (targets, Info.plist keys,
+# entitlements, settings), update this file in the same commit.
+# Differences: Debug signs ad hoc ("-") so simulator builds need no team or profile.
+name: OpenPride
+options:
+  developmentLanguage: pt-PT
+  deploymentTarget:
+    iOS: "18.0"
+  bundleIdPrefix: run.openpride
+  generateEmptyDirectories: false
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    DEVELOPMENT_TEAM: ""
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+  configs:
+    Debug:
+      OP_ENVIRONMENT: dev
+      CODE_SIGN_STYLE: Manual
+      CODE_SIGN_IDENTITY: "-"
+    Release:
+      OP_ENVIRONMENT: production
+configs:
+  Debug: debug
+  Release: release
+
+targets:
+  OpenPride:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/Sources
+        includes: ["**/*.swift"]
+      - path: App/Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: run.openpride.app
+        PRODUCT_NAME: OpenPride
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/OpenPride.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_TESTABILITY: YES
+      configs:
+        Release:
+          ENABLE_TESTABILITY: NO
+          CODE_SIGN_STYLE: Manual
+          DEVELOPMENT_TEAM: 4W6N6K8TQ9
+          CODE_SIGN_IDENTITY: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER: GrupoOpen AppStore openpride
+
+  OpenPrideTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: App/Tests
+        includes: ["**/*.swift"]
+      - path: App/Tests/Fixtures
+        includes: ["*.json"]
+        buildPhase: resources
+    dependencies:
+      - target: OpenPride
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: run.openpride.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  OpenPride:
+    build:
+      targets:
+        OpenPride: all
+        OpenPrideTests: [test]
+    test:
+      config: Debug
+      targets:
+        - OpenPrideTests
+    run:
+      config: Debug
+    archive:
+      config: Release

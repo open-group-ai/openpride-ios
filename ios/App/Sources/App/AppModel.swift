@@ -1,0 +1,158 @@
+import Foundation
+import Observation
+import SwiftUI
+
+/// Owns environment, API client, session, navigation and presentation state.
+@MainActor @Observable
+final class AppModel {
+    let environment: AppEnvironment
+    let credentials: SessionCredentials
+    let api: APIClient
+    let network = NetworkMonitor()
+
+    private(set) var user: User?
+    private(set) var isRestoring = true
+    /// Increments on every sign-in/sign-out so screens drop and reload member data.
+    private(set) var sessionEpoch = 0
+
+    var selectedTab: AppTab = .home
+    var homePath = NavigationPath()
+    var discoverPath = NavigationPath()
+    var communityPath = NavigationPath()
+    var newsPath = NavigationPath()
+    var myLifePath = NavigationPath()
+
+    var showConcierge = false
+    var showSignIn = false
+    /// Temporary files holding private data (data export). Deleted on sign-out.
+    var privateTempFiles: [URL] = []
+
+    var isSignedIn: Bool { user != nil }
+
+    init(environment: AppEnvironment = .current(),
+         store: SecretStore = KeychainStore(),
+         configuration: URLSessionConfiguration = APIClient.ephemeralConfiguration()) {
+        self.environment = environment
+        self.credentials = SessionCredentials(store: store)
+        self.api = APIClient(environment: environment, credentials: credentials, configuration: configuration)
+    }
+
+    // MARK: Session
+
+    /// Validates a stored session with `GET /api/v1/me` and refreshes the CSRF token.
+    func restore() async {
+        defer { isRestoring = false }
+        guard credentials.hasSession else { return }
+        do {
+            let r = try await api.me()
+            if let u = r.user {
+                user = u
+                if let c = r.csrf { credentials.saveCSRF(c) }
+            } else {
+                await wipeLocalSession()
+            }
+        } catch APIError.offline {
+            // Keep the credentials; screens show the offline state and retry later.
+        } catch {
+            await wipeLocalSession()
+        }
+    }
+
+    func signIn(email: String, password: String) async throws {
+        let r = try await api.login(email: email, password: password)
+        try accept(r)
+    }
+
+    func signUp(email: String, password: String, displayName: String) async throws {
+        let r = try await api.signup(email: email, password: password, displayName: displayName)
+        try accept(r)
+    }
+
+    private func accept(_ r: AuthResponse) throws {
+        guard let u = r.user, let csrf = r.csrf, credentials.hasSession else {
+            credentials.wipe()
+            throw APIError.server(200, "no_session")
+        }
+        credentials.saveCSRF(csrf)
+        user = u
+        sessionEpoch += 1
+        showSignIn = false
+    }
+
+    func refreshUser() async {
+        guard credentials.hasSession, let r = try? await api.me(), let u = r.user else { return }
+        user = u
+        if let c = r.csrf { credentials.saveCSRF(c) }
+    }
+
+    func updateUser(_ u: User) { user = u }
+
+    /// Signs out on the server (best effort), then removes every trace of the session locally.
+    func signOut() async {
+        try? await api.logout()
+        await wipeLocalSession()
+    }
+
+    func deleteAccount() async throws {
+        try await api.deleteAccount()
+        await wipeLocalSession()
+    }
+
+    /// Keychain items, in-memory member data, navigation, temp files and transport state.
+    func wipeLocalSession() async {
+        credentials.wipe()
+        user = nil
+        for url in privateTempFiles { try? FileManager.default.removeItem(at: url) }
+        privateTempFiles.removeAll()
+        homePath = NavigationPath(); discoverPath = NavigationPath(); communityPath = NavigationPath()
+        newsPath = NavigationPath(); myLifePath = NavigationPath()
+        URLCache.shared.removeAllCachedResponses()
+        await api.resetTransport()
+        sessionEpoch += 1
+    }
+
+    // MARK: Navigation
+
+    func presentSignIn() { showSignIn = true }
+
+    func path(for tab: AppTab) -> Binding<NavigationPath> {
+        Binding(get: { [unowned self] in
+            switch tab {
+            case .home: homePath
+            case .discover: discoverPath
+            case .community: communityPath
+            case .news: newsPath
+            case .myLife: myLifePath
+            }
+        }, set: { [unowned self] p in
+            switch tab {
+            case .home: homePath = p
+            case .discover: discoverPath = p
+            case .community: communityPath = p
+            case .news: newsPath = p
+            case .myLife: myLifePath = p
+            }
+        })
+    }
+
+    @discardableResult
+    func open(_ url: URL) -> Bool {
+        guard let link = DeepLinks.resolve(url) else { return false }
+        navigate(link)
+        return true
+    }
+
+    func navigate(_ link: DeepLink) {
+        switch link {
+        case .concierge:
+            showConcierge = true
+        case .route(let r):
+            showConcierge = false
+            let tab = link.tab ?? .discover
+            selectedTab = tab
+            path(for: tab).wrappedValue.append(r)
+        }
+    }
+
+    func push(_ r: Route) { path(for: selectedTab).wrappedValue.append(r) }
+}

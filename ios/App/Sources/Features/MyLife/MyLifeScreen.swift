@@ -1,0 +1,252 @@
+import SwiftUI
+
+struct MyLifeScreen: View {
+    @Environment(AppModel.self) private var app
+    @State private var confirmSignOut = false
+    @State private var safari: IdentifiableURL?
+
+    var body: some View {
+        List {
+            if let u = app.user {
+                Section {
+                    VStack(alignment: .leading, spacing: OP.S.xxs) {
+                        Text(u.chosenName?.nilIfEmpty ?? u.displayName).font(OP.F.h2)
+                        if let p = u.pronouns, !p.isEmpty { Text(p).font(OP.F.sub).foregroundStyle(OP.C.sub) }
+                        if let e = u.email { Text(e).font(OP.F.caption).foregroundStyle(OP.C.sub) }
+                        PrideBar(height: 3).padding(.top, OP.S.xs)
+                    }
+                    .padding(.vertical, OP.S.xs)
+                }
+                Section(L("mylife.activity")) {
+                    row(.rsvps, L("mylife.rsvps"), "checkmark.circle")
+                    row(.saved, L("mylife.saved"), "bookmark")
+                    row(.plans, L("mylife.plans"), "list.bullet.rectangle")
+                    NavigationLink(value: Route.notifications) {
+                        Label(L("mylife.notifications"), systemImage: "bell")
+                            .badge(u.unreadNotifications ?? 0)
+                    }
+                    .frame(minHeight: OP.S.touch)
+                }
+                Section(L("mylife.account")) {
+                    row(.profile, L("mylife.profile"), "person.text.rectangle")
+                    row(.privacy, L("mylife.privacy"), "lock.shield")
+                    Button(role: .destructive) { confirmSignOut = true } label: {
+                        Label(L("auth.signOut"), systemImage: "rectangle.portrait.and.arrow.right")
+                    }
+                    .frame(minHeight: OP.S.touch)
+                    .accessibilityIdentifier("mylife.signOut")
+                }
+            } else {
+                Section {
+                    VStack(alignment: .leading, spacing: OP.S.s) {
+                        PrideBar()
+                        Text(L("mylife.signedOut.title")).font(OP.F.h2)
+                        Text(L("mylife.signedOut.message")).font(OP.F.sub).foregroundStyle(OP.C.sub)
+                        Button(L("auth.signIn")) { app.presentSignIn() }.buttonStyle(.opPrimary)
+                    }
+                    .padding(.vertical, OP.S.xs)
+                }
+            }
+            Section(L("mylife.about")) {
+                Button(L("legal.privacy")) { safari = IdentifiableURL(url: app.environment.web("/privacy")) }.frame(minHeight: OP.S.touch)
+                Button(L("legal.terms")) { safari = IdentifiableURL(url: app.environment.web("/terms")) }.frame(minHeight: OP.S.touch)
+                Text(L("mylife.notDating")).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                if app.environment != .production {
+                    Text("API: \(app.environment.baseURL.host ?? "")").font(OP.F.caption).foregroundStyle(OP.C.sub)
+                }
+            }
+        }
+        .navigationTitle(L("tab.myLife"))
+        .task(id: app.sessionEpoch) { await app.refreshUser() }
+        .refreshable { await app.refreshUser() }
+        .safariSheet($safari)
+        .confirmationDialog(L("auth.signOut.confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
+            Button(L("auth.signOut"), role: .destructive) { Task { await app.signOut() } }
+        }
+    }
+
+    private func row(_ r: Route, _ title: String, _ icon: String) -> some View {
+        NavigationLink(value: r) { Label(title, systemImage: icon) }.frame(minHeight: OP.S.touch)
+    }
+}
+
+/// Wraps a member-only screen: signed-out users see the honest "sign in" state, not an empty list.
+struct MemberOnly<Content: View>: View {
+    @Environment(AppModel.self) private var app
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        if app.isSignedIn { content() } else { ErrorStateView(error: .unauthorized) }
+    }
+}
+
+struct RSVPsScreen: View {
+    @Environment(AppModel.self) private var app
+    @State private var state: LoadState<[Event]> = .idle
+    var body: some View {
+        MemberOnly {
+            ScrollView {
+                StateSwitch(state: state, isEmpty: { $0.isEmpty }, emptyTitle: L("rsvps.empty.title"),
+                            emptyMessage: L("rsvps.empty.message"), emptyIcon: "calendar", retry: load) { list in
+                    LazyVStack(spacing: OP.S.s) {
+                        ForEach(list) { e in
+                            NavigationLink(value: Route.event(e.slug)) {
+                                VStack(alignment: .leading, spacing: OP.S.xxs) {
+                                    if e.rsvp == "waitlist" { Badge(text: L("rsvp.waitlist"), tone: .warning) }
+                                    EventCard(event: e)
+                                }
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
+                .padding(OP.S.gutter)
+            }
+            .background(OP.C.bg2)
+            .task(id: app.sessionEpoch) { await load() }
+            .refreshable { await load() }
+        }
+        .navigationTitle(L("mylife.rsvps"))
+    }
+    private func load() async {
+        if state.value == nil { state = .loading }
+        do { state = .loaded(try await app.api.calendar().filter { $0.rsvp == "going" || $0.rsvp == "waitlist" }) }
+        catch is CancellationError {}
+        catch { state = .failed(error.asAPIError) }
+    }
+}
+
+struct SavedScreen: View {
+    @Environment(AppModel.self) private var app
+    @State private var state: LoadState<SavedResponse> = .idle
+    var body: some View {
+        MemberOnly {
+            ScrollView {
+                StateSwitch(state: state, isEmpty: { $0.events.isEmpty && $0.organizations.isEmpty && $0.news.isEmpty && $0.resources.isEmpty },
+                            emptyTitle: L("saved.empty.title"), emptyMessage: L("saved.empty.message"), emptyIcon: "bookmark", retry: load) { s in
+                    VStack(alignment: .leading, spacing: OP.S.s) {
+                        if !s.events.isEmpty {
+                            SectionHeader(title: L("saved.events"))
+                            ForEach(s.events) { e in NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain) }
+                        }
+                        if !s.organizations.isEmpty {
+                            SectionHeader(title: L("discover.organizations"))
+                            ForEach(s.organizations) { o in NavigationLink(value: Route.organization(o.slug ?? o.id)) { OrgRow(org: o).opCard() }.buttonStyle(.plain) }
+                        }
+                        if !s.news.isEmpty {
+                            SectionHeader(title: L("tab.news"))
+                            ForEach(s.news) { n in NavigationLink(value: Route.news(n.id)) { NewsRow(item: n) }.buttonStyle(.plain) }
+                        }
+                        if !s.resources.isEmpty {
+                            SectionHeader(title: L("discover.resources"))
+                            ForEach(s.resources) { r in Text(r.name).font(OP.F.headline).opCard() }
+                        }
+                    }
+                }
+                .padding(OP.S.gutter)
+            }
+            .background(OP.C.bg2)
+            .task(id: app.sessionEpoch) { await load() }
+            .refreshable { await load() }
+        }
+        .navigationTitle(L("mylife.saved"))
+    }
+    private func load() async {
+        if state.value == nil { state = .loading }
+        do { state = .loaded(try await app.api.saved()) }
+        catch is CancellationError {}
+        catch { state = .failed(error.asAPIError) }
+    }
+}
+
+struct PlansScreen: View {
+    @Environment(AppModel.self) private var app
+    @State private var state: LoadState<[Plan]> = .idle
+    var body: some View {
+        MemberOnly {
+            ScrollView {
+                StateSwitch(state: state, isEmpty: { $0.isEmpty }, emptyTitle: L("plans.empty.title"),
+                            emptyMessage: L("plans.empty.message"), emptyIcon: "list.bullet.rectangle", retry: load) { plans in
+                    LazyVStack(alignment: .leading, spacing: OP.S.m) {
+                        ForEach(plans) { p in
+                            VStack(alignment: .leading, spacing: OP.S.xs) {
+                                HStack {
+                                    Text(p.title).font(OP.F.h3)
+                                    if p.byAssistant == true { Badge(text: L("plans.byConcierge"), systemImage: "sparkles", tone: .accent) }
+                                }
+                                if let d = OPJSON.date(p.startsOn) { Text(L10n.day(d)).font(OP.F.sub).foregroundStyle(OP.C.sub) }
+                                if let n = p.notes, !n.isEmpty { Text(n).font(OP.F.sub) }
+                                ForEach(p.events ?? []) { e in
+                                    NavigationLink(value: Route.event(e.slug)) {
+                                        Label("\(e.title) · \(L10n.dateTime(e.startDate))", systemImage: "calendar").font(OP.F.sub)
+                                            .frame(minHeight: OP.S.touch, alignment: .leading)
+                                    }.buttonStyle(.plain)
+                                }
+                                if let m = p.members, !m.isEmpty {
+                                    Text(m.compactMap { $0.displayName }.joined(separator: ", ")).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                                }
+                            }.opCard()
+                        }
+                    }
+                }
+                .padding(OP.S.gutter)
+            }
+            .background(OP.C.bg2)
+            .task(id: app.sessionEpoch) { await load() }
+            .refreshable { await load() }
+        }
+        .navigationTitle(L("mylife.plans"))
+    }
+    private func load() async {
+        if state.value == nil { state = .loading }
+        do { state = .loaded(try await app.api.plans()) }
+        catch is CancellationError {}
+        catch { state = .failed(error.asAPIError) }
+    }
+}
+
+struct NotificationsScreen: View {
+    @Environment(AppModel.self) private var app
+    @State private var state: LoadState<[AppNotification]> = .idle
+    var body: some View {
+        MemberOnly {
+            List {
+                StateSwitch(state: state, isEmpty: { $0.isEmpty }, emptyTitle: L("notifications.empty"), emptyIcon: "bell", retry: load) { list in
+                    ForEach(list) { n in
+                        HStack(alignment: .top, spacing: OP.S.s) {
+                            Circle().fill(n.readAt == nil ? OP.C.accent : Color.clear).frame(width: 8, height: 8).padding(.top, 6)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: OP.S.xxs) {
+                                Text(Self.text(n)).font(OP.F.body)
+                                Text(L10n.relative(n.createdAt)).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityValue(n.readAt == nil ? L("notifications.unread") : "")
+                    }
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(L("notifications.markRead")) { Task { try? await app.api.markNotificationsRead(); await load(); await app.refreshUser() } }
+                }
+            }
+            .task(id: app.sessionEpoch) { await load() }
+            .refreshable { await load() }
+        }
+        .navigationTitle(L("mylife.notifications"))
+    }
+
+    static func text(_ n: AppNotification) -> String {
+        let detail = n.payload?["title"]?.stringValue ?? n.payload?["group"]?.stringValue ?? ""
+        let key = "notif.\(n.kind)"
+        let base = L(key)
+        let label = base == key ? n.kind : base
+        return detail.isEmpty ? label : "\(label): \(detail)"
+    }
+
+    private func load() async {
+        if state.value == nil { state = .loading }
+        do { state = .loaded(try await app.api.notifications()) }
+        catch is CancellationError {}
+        catch { state = .failed(error.asAPIError) }
+    }
+}
