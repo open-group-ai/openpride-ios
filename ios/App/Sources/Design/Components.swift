@@ -313,17 +313,18 @@ extension Error {
 
 // MARK: Readable width
 
-/// Keeps full-width lists at a readable line length on iPad (and in wide split-view panes)
-/// by adding symmetric horizontal content margins. Compact widths keep the system margins.
+/// Keeps full-width lists at a readable line length on iPad (and in wide split-view panes):
+/// the list is centred in the safe area at `maxWidth`, with the grouped background filling the
+/// rest. Compact widths are unchanged.
 private struct ReadableListWidth: ViewModifier {
     let maxWidth: CGFloat
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var width: CGFloat = 0
     func body(content: Content) -> some View {
         if sizeClass == .regular {
             content
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-                .contentMargins(.horizontal, max((width - maxWidth) / 2, OP.S.gutter), for: .scrollContent)
+                .frame(maxWidth: maxWidth)
+                .frame(maxWidth: .infinity)
+                .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
         } else {
             content
         }
