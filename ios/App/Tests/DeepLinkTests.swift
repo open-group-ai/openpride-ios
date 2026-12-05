@@ -27,7 +27,7 @@ final class DeepLinkTests: XCTestCase {
 
     func testRejectsForeignHostsAndUnsafeSegments() {
         XCTAssertNil(r("https://evil.example/events/abc"))
-        XCTAssertNil(r("https://openpride.run/events/"))
+        XCTAssertEqual(r("https://openpride.run/events/"), .tab(.discover), "trailing slash without a slug opens the tab")
         XCTAssertNil(r("https://openpride.run/events/..%2F..%2Fadmin"))
         XCTAssertNil(r("https://openpride.run/admin"))
         XCTAssertNil(r("mailto:hi@openpride.run"))
