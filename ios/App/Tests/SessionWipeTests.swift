@@ -76,4 +76,17 @@ final class SessionWipeTests: XCTestCase {
         XCTAssertNil(kc.string(for: SessionCredentials.cookieKey))
         XCTAssertNil(kc.string(for: SessionCredentials.csrfKey))
     }
+
+    /// Cold launch with a stored session: screens keyed on `sessionEpoch` (Home) must reload as signed in.
+    func testRestoringStoredSessionBumpsSessionEpoch() async throws {
+        let kc = KeychainStore(service: service)
+        let creds = SessionCredentials(store: kc)
+        creds.saveCookie(name: "__Host-op_session", value: "stored")
+        MockURLProtocol.stub("/api/v1/me", json: String(data: try fixture("me"), encoding: .utf8)!)
+        let app = AppModel(environment: .dev, store: kc, configuration: MockURLProtocol.configuration())
+        let epoch = app.sessionEpoch
+        await app.restore()
+        XCTAssertTrue(app.isSignedIn)
+        XCTAssertGreaterThan(app.sessionEpoch, epoch)
+    }
 }

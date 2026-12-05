@@ -269,6 +269,7 @@ private struct QualitySheet: View {
                     }
                 }
             }
+            .opReadableListWidth()
             .navigationTitle(L("city.quality"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("common.close")) { dismiss() } } }

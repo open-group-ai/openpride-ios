@@ -63,6 +63,7 @@ struct WorkflowsScreen: View {
                     }
                 } header: { Text(L("workflows.tools")) } footer: { Text(L("workflows.tools.footer")) }
             }
+            .opReadableListWidth()
             .task(id: app.sessionEpoch) { await load() }
             .refreshable { await load() }
             .navigationDestination(item: $openedRun) { WorkflowRunScreen(runId: $0) }
@@ -264,6 +265,7 @@ struct WorkflowRunScreen: View {
                 case .loaded(let r): content(r)
                 }
             }
+            .opReadableListWidth()
             .task(id: app.sessionEpoch) { returnedOnce = nil; await load() }
             .refreshable { await load() }
             .confirmationDialog(L("workflow.cancel.confirm"), isPresented: $confirmCancel, titleVisibility: .visible) {

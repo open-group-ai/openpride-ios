@@ -26,6 +26,7 @@ struct PlanDetailScreen: View {
                 case .loaded(let d): content(d)
                 }
             }
+            .opReadableListWidth()
             .task(id: app.sessionEpoch) { await load() }
             .refreshable { await load() }
             .toolbar {

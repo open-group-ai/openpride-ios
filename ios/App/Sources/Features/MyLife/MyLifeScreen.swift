@@ -58,6 +58,7 @@ struct MyLifeScreen: View {
                 }
             }
         }
+        .opReadableListWidth()
         .navigationTitle(L("tab.myLife"))
         .task(id: app.sessionEpoch) { await app.refreshUser() }
         .refreshable { await app.refreshUser() }
@@ -234,6 +235,7 @@ struct NotificationsScreen: View {
                     }
                 }
             }
+            .opReadableListWidth()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button(L("notifications.markRead")) { Task { try? await app.api.markNotificationsRead(); await load(); await app.refreshUser() } }

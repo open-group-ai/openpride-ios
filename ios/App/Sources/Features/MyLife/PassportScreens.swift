@@ -63,6 +63,7 @@ struct PassportScreen: View {
                     }
                 }
             }
+            .opReadableListWidth()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button { showAdd = true } label: { Image(systemName: "plus") }

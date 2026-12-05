@@ -14,6 +14,7 @@ struct OrganizationsScreen: View {
             }
             .listRowSeparator(.hidden)
         }
+        .opReadableListWidth()
         .listStyle(.plain)
         .navigationTitle(L("discover.organizations"))
         .searchable(text: $query, prompt: L("orgs.search"))
@@ -154,6 +155,7 @@ struct ResourcesScreen: View {
                 }
             }
         }
+        .opReadableListWidth()
         .navigationTitle(L("discover.resources"))
         .refreshable { await load() }
         .task { await load() }

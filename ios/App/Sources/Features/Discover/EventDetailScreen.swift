@@ -154,10 +154,11 @@ struct EventDetailScreen: View {
                 .buttonStyle(.opSecondary)
                 .accessibilityIdentifier("event.calendar")
                 ShareLink(item: app.environment.web("/events/\(e.slug)")) {
-                    Image(systemName: "square.and.arrow.up").frame(width: OP.S.touch)
+                    Image(systemName: "square.and.arrow.up")
                 }
                 .buttonStyle(.opSecondary)
-                .frame(width: 64)
+                // The style adds horizontal padding; size the whole button so it never overflows the row.
+                .frame(width: OP.S.touch + 2 * OP.S.m)
                 .accessibilityLabel(L("common.share"))
             }
         }

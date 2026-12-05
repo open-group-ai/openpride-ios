@@ -149,6 +149,7 @@ struct CommentsSheet: View {
                     }
                 }
             }
+            .opReadableListWidth()
             .listStyle(.plain)
             .safeAreaInset(edge: .bottom) {
                 if app.isSignedIn && canComment {

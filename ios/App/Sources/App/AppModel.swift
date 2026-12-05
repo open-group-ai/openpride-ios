@@ -48,6 +48,8 @@ final class AppModel {
             if let u = r.user {
                 user = u
                 if let c = r.csrf { credentials.saveCSRF(c) }
+                // Screens keyed on the epoch reload as signed in (Home otherwise stays on its signed-out load).
+                sessionEpoch += 1
             } else {
                 await wipeLocalSession()
             }

@@ -105,7 +105,13 @@ enum FontStyle {
         nav.titleTextAttributes = [.font: uiFont(.bold, size: 17), .foregroundColor: ink]
         nav.largeTitleTextAttributes = [.font: uiFont(.extraBold, size: 32), .foregroundColor: ink]
         UINavigationBar.appearance().standardAppearance = nav
-        UINavigationBar.appearance().scrollEdgeAppearance = nav
+        // At the scroll edge the bar is transparent so the large title is not drawn under the
+        // translucent bar fill (on newer iOS that washed the large title out to light grey).
+        let edge = UINavigationBarAppearance()
+        edge.configureWithTransparentBackground()
+        edge.titleTextAttributes = nav.titleTextAttributes
+        edge.largeTitleTextAttributes = nav.largeTitleTextAttributes
+        UINavigationBar.appearance().scrollEdgeAppearance = edge
         UINavigationBar.appearance().compactAppearance = nav
 
         let tab = UITabBarAppearance()
