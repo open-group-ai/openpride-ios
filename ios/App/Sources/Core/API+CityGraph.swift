@@ -34,6 +34,10 @@ extension APIClient {
         try await send(.post, "/api/v1/me/passport/delete-all", body: DeleteBody(confirm: "DELETE"), as: DeleteAllResponse.self).deleted ?? 0
     }
     func sharePassportEntry(_ id: String) async throws -> ShareLinkResponse { try await send(.post, "/api/v1/me/passport/\(id)/share") }
+    /// Public view of one shared entry (no member identity). 404 when revoked, expired or disabled.
+    func sharedPassportEntry(token: String) async throws -> SharedPassportEntry {
+        try await send(.get, "/api/v1/passport/shared/\(token)", as: SharedPassportResponse.self).entry
+    }
     func revokePassportShare(_ id: String) async throws { try await sendIgnoringBody(.delete, "/api/v1/me/passport/\(id)/share") }
 
     // MARK: Shared plans (members only)
@@ -41,8 +45,10 @@ extension APIClient {
     func addPlanNote(planId: String, note: String) async throws {
         _ = try await send(.post, "/api/v1/plans/\(planId)/items", body: PlanItemBody(kind: "note", refId: nil, note: note), as: CreatedResponse.self)
     }
-    func addPlanItem(planId: String, kind: String, refId: String) async throws {
-        _ = try await send(.post, "/api/v1/plans/\(planId)/items", body: PlanItemBody(kind: kind, refId: refId, note: ""), as: CreatedResponse.self)
+    /// Adds an event or place to a plan. Returns the new item id from the 201 response.
+    @discardableResult
+    func addPlanItem(planId: String, kind: String, refId: String) async throws -> String? {
+        try await send(.post, "/api/v1/plans/\(planId)/items", body: PlanItemBody(kind: kind, refId: refId, note: ""), as: CreatedResponse.self).id
     }
     func deletePlanItem(planId: String, itemId: String) async throws { try await sendIgnoringBody(.delete, "/api/v1/plans/\(planId)/items/\(itemId)") }
     func votePlanItem(planId: String, itemId: String, value: Int) async throws -> PlanVoteResponse {

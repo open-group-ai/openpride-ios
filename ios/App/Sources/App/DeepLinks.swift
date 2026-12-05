@@ -3,7 +3,7 @@ import Foundation
 /// Maps canonical web URLs (https://openpride.run/…, https://dev.openpride.run/…) and the
 /// `openpride://` scheme to in-app destinations, using the same paths as the website:
 /// `/events/:slug`, `/groups/:slug`, `/news/:id`, `/organizations/:slug`, `/concierge`,
-/// `/cities/:slug`, `/places/:slug`, `/me/passport`, `/me/plans/:id` and plan invite links
+/// `/cities/:slug`, `/places/:slug`, `/me/passport`, `/passport/shared/:token`, `/me/plans/:id` and plan invite links
 /// (`/plan-invites/:token`, and `/plans/join/:token` as currently minted by the API).
 enum DeepLinks {
     static let hosts: Set<String> = ["openpride.run", "www.openpride.run", "dev.openpride.run"]
@@ -35,7 +35,10 @@ enum DeepLinks {
             return .concierge
         case "cities", "city": return valid ? .route(.city(arg!)) : (arg == nil ? .route(.cities) : nil)
         case "places": return valid ? .route(.place(arg!)) : nil
-        case "passport": return arg == nil ? .route(.passport) : nil
+        case "passport":
+            guard let arg else { return .route(.passport) }
+            if arg.lowercased() == "shared" { return parts.count > 2 && isSafeSegment(parts[2]) ? .route(.passportShared(parts[2])) : nil }
+            return nil
         case "plan-invites": return valid ? .route(.planInvite(arg!)) : nil
         case "plans":
             if arg?.lowercased() == "join" { return parts.count > 2 && isSafeSegment(parts[2]) ? .route(.planInvite(parts[2])) : nil }

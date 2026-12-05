@@ -9,6 +9,16 @@ enum PassportErrors {
         default: return L("state.error.message")
         }
     }
+    static func icon(_ kind: String) -> String {
+        switch kind {
+        case "saved": "bookmark"
+        case "experience": "sparkles"
+        case "note": "note.text"
+        case "checkin_self": "hand.raised"
+        case "milestone": "flag"
+        default: "circle"
+        }
+    }
     /// `yyyy-MM-dd` in the member's own time zone (the day they chose, not UTC).
     static func localDay(_ d: Date) -> String {
         let f = DateFormatter()
@@ -116,16 +126,7 @@ struct PassportScreen: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func icon(_ k: String) -> String {
-        switch k {
-        case "saved": "bookmark"
-        case "experience": "sparkles"
-        case "note": "note.text"
-        case "checkin_self": "hand.raised"
-        case "milestone": "flag"
-        default: "circle"
-        }
-    }
+    private func icon(_ k: String) -> String { PassportErrors.icon(k) }
 
     private func route(_ e: PassportEntry) -> Route? {
         guard let id = e.refId else { return nil }

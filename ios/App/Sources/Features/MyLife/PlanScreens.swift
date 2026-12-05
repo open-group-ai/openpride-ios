@@ -1,4 +1,3 @@
-import EventKit
 import SwiftUI
 
 /// Collaborative plan: items with votes, invite links (owner), visibility prefs and leave (member),
@@ -16,6 +15,7 @@ struct PlanDetailScreen: View {
     @State private var confirmCalendar = false
     @State private var icsFile: URL?
     @State private var working = false
+    @State private var calendarOutcome: CalendarWriter.Outcome?
 
     var body: some View {
         MemberOnly {
@@ -43,6 +43,7 @@ struct PlanDetailScreen: View {
             .confirmationDialog(L("plan.calendar.confirm"), isPresented: $confirmCalendar, titleVisibility: .visible) {
                 Button(L("plan.calendar.add")) { Task { await addToCalendar() } }
             } message: { Text(L("plan.calendar.explain")) }
+            .calendarOutcomeAlert($calendarOutcome)
         }
         .navigationTitle(state.value?.plan.title ?? L("mylife.plans"))
         .navigationBarTitleDisplayMode(.inline)
@@ -216,28 +217,9 @@ struct PlanDetailScreen: View {
     /// Write-only calendar access, requested only after the member confirms. Untimed items are skipped.
     private func addToCalendar() async {
         guard let d = state.value else { return }
-        let timed = d.items.filter { $0.start != nil }
-        guard !timed.isEmpty else { info = L("plan.calendar.noTimes"); return }
-        let store = EKEventStore()
-        do {
-            guard try await store.requestWriteOnlyAccessToEvents() else { info = L("plan.calendar.denied"); return }
-            var added = 0
-            for i in timed {
-                let ev = EKEvent(eventStore: store)
-                ev.title = i.displayTitle
-                ev.startDate = i.start
-                ev.endDate = i.end ?? i.start!.addingTimeInterval(3600)
-                ev.location = i.location
-                if let slug = i.slug, i.kind != "note" { ev.url = app.environment.web(i.kind == "event" ? "/events/\(slug)" : "/places/\(slug)") }
-                ev.calendar = store.defaultCalendarForNewEvents
-                try store.save(ev, span: .thisEvent, commit: false)
-                added += 1
-            }
-            try store.commit()
-            info = Lf("plan.calendar.added", added)
-        } catch {
-            info = L("plan.calendar.denied")
-        }
+        let fields = d.items.compactMap { CalendarExport.fields(for: $0, webURL: app.environment.web) }
+        working = true; defer { working = false }
+        calendarOutcome = await CalendarWriter.add(fields)
     }
 
     private func load() async {

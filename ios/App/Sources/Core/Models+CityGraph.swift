@@ -264,6 +264,35 @@ struct PassportEntry: Decodable, Hashable, Identifiable, Sendable {
 struct PassportResponse: Decodable, Sendable { let settings: PassportSettings; let entries: [PassportEntry] }
 struct PassportEntryResponse: Decodable, Sendable { let entry: PassportEntry }
 struct PassportSettingsResponse: Decodable, Sendable { let settings: PassportSettings }
+/// `GET /api/v1/passport/shared/:token`: exactly one entry, no member identity. `ref` is only
+/// resolved for public things (event, place, organization, news); plans and groups stay hidden.
+struct SharedPassportEntry: Decodable, Hashable, Sendable {
+    struct Ref: Decodable, Hashable, Sendable { let kind: String; let id: String; let slug: String?; let name: String }
+    let kind: String
+    let refKind: String?
+    let title: String
+    let body: String?
+    let occurredOn: String?
+    let attestation: String?
+    let sharedAt: String?
+    let ref: Ref?
+
+    var isSelfReported: Bool { attestation == "self_reported" }
+    /// In-app destination for the public reference, when there is one.
+    var refRoute: Route? {
+        guard let r = ref else { return nil }
+        let key = r.slug?.nilIfEmpty ?? r.id
+        switch r.kind {
+        case "event": return .event(key)
+        case "place": return .place(key)
+        case "organization": return .organization(key)
+        case "city": return r.slug.map { .city($0) }
+        case "news": return .news(r.id)
+        default: return nil
+        }
+    }
+}
+struct SharedPassportResponse: Decodable, Sendable { let entry: SharedPassportEntry }
 struct ShareLinkResponse: Decodable, Sendable { let token: String; let url: String }
 struct DeleteAllResponse: Decodable, Sendable { let ok: Bool?; let deleted: Int? }
 

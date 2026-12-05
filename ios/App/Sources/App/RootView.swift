@@ -114,6 +114,7 @@ struct RouteView: View {
         case .city(let slug): CityHubScreen(slug: slug)
         case .place(let slug): PlaceDetailScreen(slug: slug)
         case .passport: PassportScreen()
+        case .passportShared(let token): SharedPassportScreen(token: token)
         case .plan(let id): PlanDetailScreen(planId: id)
         case .planInvite(let token): PlanInviteScreen(token: token)
         case .workflows: WorkflowsScreen()

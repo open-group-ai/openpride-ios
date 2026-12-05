@@ -358,6 +358,7 @@ struct PlaceDetailScreen: View {
     @State private var correction = false
     @State private var passportKind: String?
     @State private var passportResult: String?
+    @State private var showAddToPlan = false
 
     var body: some View {
         ScrollView {
@@ -395,6 +396,11 @@ struct PlaceDetailScreen: View {
                         Label(L("city.notes.safety"), systemImage: "shield.lefthalf.filled")
                     }.font(OP.F.caption).foregroundStyle(OP.C.sub)
                     passportActions(p)
+                    if app.isSignedIn {
+                        Button { showAddToPlan = true } label: { Label(L("addToPlan.action"), systemImage: "list.bullet.rectangle.portrait") }
+                            .buttonStyle(.opSecondary)
+                            .accessibilityIdentifier("place.addToPlan")
+                    }
                     Button { correction = true } label: { Label(L("correction.title"), systemImage: "exclamationmark.bubble") }
                         .buttonStyle(.opSecondary)
                         .accessibilityIdentifier("place.suggestCorrection")
@@ -420,6 +426,9 @@ struct PlaceDetailScreen: View {
         .safariSheet($safari)
         .sheet(isPresented: $correction) {
             if let p = state.value?.place { CorrectionSheet(entityKind: "place", entityId: p.id, entityName: p.name) }
+        }
+        .sheet(isPresented: $showAddToPlan) {
+            if let p = state.value?.place { AddToPlanSheet(kind: .place, refId: p.id, itemTitle: p.name) }
         }
         .alert(passportResult ?? "", isPresented: Binding(get: { passportResult != nil }, set: { if !$0 { passportResult = nil } })) {
             Button(L("common.ok"), role: .cancel) {}

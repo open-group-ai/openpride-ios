@@ -12,6 +12,8 @@ struct EventDetailScreen: View {
     @State private var pendingKey: (going: Bool, key: String)?
     @State private var showReport = false
     @State private var safari: IdentifiableURL?
+    @State private var showAddToPlan = false
+    @State private var calendarOutcome: CalendarWriter.Outcome?
 
     var body: some View {
         ScrollView {
@@ -29,6 +31,10 @@ struct EventDetailScreen: View {
             if let e = state.value?.event { ReportSheet(targetKind: "event", targetId: e.id) }
         }
         .safariSheet($safari)
+        .sheet(isPresented: $showAddToPlan) {
+            if let e = state.value?.event { AddToPlanSheet(kind: .event, refId: e.id, itemTitle: e.title) }
+        }
+        .calendarOutcomeAlert($calendarOutcome)
     }
 
     @ViewBuilder private func content(_ d: EventDetailResponse) -> some View {
@@ -121,6 +127,11 @@ struct EventDetailScreen: View {
                 rsvpBlock(d)
             }
             if let actionError { InlineError(error: actionError) }
+            if app.isSignedIn {
+                Button { showAddToPlan = true } label: { Label(L("addToPlan.action"), systemImage: "list.bullet.rectangle.portrait") }
+                    .buttonStyle(.opSecondary)
+                    .accessibilityIdentifier("event.addToPlan")
+            }
             HStack(spacing: OP.S.s) {
                 Button {
                     Task { await toggleSave(e) }
@@ -129,10 +140,19 @@ struct EventDetailScreen: View {
                 }
                 .buttonStyle(.opSecondary)
                 .accessibilityValue(saved ? L("a11y.on") : L("a11y.off"))
-                ShareLink(item: app.api.calendarURL(eventId: e.id)) {
+                Menu {
+                    if e.startDate != nil {
+                        Button { Task { await addToCalendar(d) } } label: { Label(L("calendar.addToCalendar"), systemImage: "calendar.badge.plus") }
+                            .accessibilityIdentifier("event.calendar.add")
+                    }
+                    ShareLink(item: app.api.calendarURL(eventId: e.id)) {
+                        Label(L("calendar.shareIcs"), systemImage: "doc.badge.arrow.up")
+                    }
+                } label: {
                     Label(L("event.calendar"), systemImage: "calendar.badge.plus")
                 }
                 .buttonStyle(.opSecondary)
+                .accessibilityIdentifier("event.calendar")
                 ShareLink(item: app.environment.web("/events/\(e.slug)")) {
                     Image(systemName: "square.and.arrow.up").frame(width: OP.S.touch)
                 }
@@ -210,6 +230,12 @@ struct EventDetailScreen: View {
             actionError = error.asAPIError
             if case .conflict = error.asAPIError { pendingKey = nil }
         }
+    }
+
+    /// EventKit write-only access is requested here, only after the member taps "Add to Calendar".
+    private func addToCalendar(_ d: EventDetailResponse) async {
+        let fields = CalendarExport.fields(for: d.event, webURL: app.environment.web).map { [$0] } ?? []
+        calendarOutcome = await CalendarWriter.add(fields)
     }
 
     private func toggleSave(_ e: Event) async {

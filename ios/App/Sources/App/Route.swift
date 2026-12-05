@@ -34,6 +34,7 @@ enum Route: Hashable {
     case city(String)             // slug
     case place(String)            // slug or id
     case passport
+    case passportShared(String)   // public share token (never stored)
     case plan(String)             // id
     case planInvite(String)       // invite token (never stored)
     case workflows
@@ -56,7 +57,7 @@ enum DeepLink: Equatable {
             case .event, .organization, .organizations, .resources, .cities, .city, .place: return .discover
             case .group, .groups: return .community
             case .news: return .news
-            case .rsvps, .saved, .plans, .notifications, .profile, .privacy, .passport, .plan, .planInvite, .workflows, .workflowRun: return .myLife
+            case .rsvps, .saved, .plans, .notifications, .profile, .privacy, .passport, .passportShared, .plan, .planInvite, .workflows, .workflowRun: return .myLife
             }
         }
     }
