@@ -14,9 +14,17 @@ enum L10n {
         return "pt-PT"
     }
 
-    static func dateTime(_ d: Date?) -> String {
+    /// Event times are shown in the event's own time zone (matching the web app), falling back to the device zone.
+    static func dateTime(_ d: Date?, tz: String? = nil) -> String {
         guard let d else { return "" }
-        return d.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute())
+        var style = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()
+        if let tz, let zone = TimeZone(identifier: tz) { style.timeZone = zone }
+        return d.formatted(style)
+    }
+    static func time(_ d: Date, tz: String? = nil) -> String {
+        var style = Date.FormatStyle(date: .omitted, time: .shortened)
+        if let tz, let zone = TimeZone(identifier: tz) { style.timeZone = zone }
+        return d.formatted(style)
     }
     static func day(_ d: Date?) -> String {
         guard let d else { return "" }

@@ -187,7 +187,7 @@ struct PlansScreen: View {
                                 if let n = p.notes, !n.isEmpty { Text(n).font(OP.F.sub) }
                                 ForEach(p.events ?? []) { e in
                                     NavigationLink(value: Route.event(e.slug)) {
-                                        Label("\(e.title) · \(L10n.dateTime(e.startDate))", systemImage: "calendar").font(OP.F.sub)
+                                        Label("\(e.title) · \(L10n.dateTime(e.startDate, tz: e.timezone))", systemImage: "calendar").font(OP.F.sub)
                                             .frame(minHeight: OP.S.touch, alignment: .leading)
                                     }.buttonStyle(.plain)
                                 }

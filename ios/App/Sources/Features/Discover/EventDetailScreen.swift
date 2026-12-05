@@ -199,10 +199,12 @@ struct EventDetailScreen: View {
     private func dateRange(_ e: Event) -> String {
         guard let s = e.startDate else { return "" }
         if let end = e.endDate {
-            let sameDay = Calendar.current.isDate(s, inSameDayAs: end)
-            return "\(L10n.dateTime(s)) – \(sameDay ? end.formatted(date: .omitted, time: .shortened) : L10n.dateTime(end))"
+            var cal = Calendar.current
+            if let tz = e.timezone, let zone = TimeZone(identifier: tz) { cal.timeZone = zone }
+            let sameDay = cal.isDate(s, inSameDayAs: end)
+            return "\(L10n.dateTime(s, tz: e.timezone)) – \(sameDay ? L10n.time(end, tz: e.timezone) : L10n.dateTime(end, tz: e.timezone))"
         }
-        return L10n.dateTime(s)
+        return L10n.dateTime(s, tz: e.timezone)
     }
 
     private func load() async {

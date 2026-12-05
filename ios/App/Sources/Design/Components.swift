@@ -128,7 +128,7 @@ struct EventCard: View {
                 Spacer(minLength: 0)
             }
             Text(event.title).font(OP.F.headline).foregroundStyle(OP.C.ink).multilineTextAlignment(.leading)
-            Label(L10n.dateTime(event.startDate), systemImage: "calendar").font(OP.F.sub).foregroundStyle(OP.C.sub)
+            Label(L10n.dateTime(event.startDate, tz: event.timezone), systemImage: "calendar").font(OP.F.sub).foregroundStyle(OP.C.sub)
             if let place = [event.venueName, event.city].compactMap({ $0 }).filter({ !$0.isEmpty }).joined(separator: " · ").nilIfEmpty {
                 Label(place, systemImage: "mappin.and.ellipse").font(OP.F.sub).foregroundStyle(OP.C.sub)
             }
