@@ -110,6 +110,14 @@ struct RouteView: View {
         case .notifications: NotificationsScreen()
         case .profile: ProfileEditorScreen()
         case .privacy: PrivacyScreen()
+        case .cities: CitiesScreen()
+        case .city(let slug): CityHubScreen(slug: slug)
+        case .place(let slug): PlaceDetailScreen(slug: slug)
+        case .passport: PassportScreen()
+        case .plan(let id): PlanDetailScreen(planId: id)
+        case .planInvite(let token): PlanInviteScreen(token: token)
+        case .workflows: WorkflowsScreen()
+        case .workflowRun(let id): WorkflowRunScreen(runId: id)
         }
     }
 }

@@ -15,6 +15,20 @@ struct DiscoverScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: OP.S.m) {
+                NavigationLink(value: Route.cities) {
+                    HStack(spacing: OP.S.s) {
+                        Image(systemName: "building.2.crop.circle").font(.title2).foregroundStyle(OP.C.accent).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("cities.title")).font(OP.F.headline).foregroundStyle(OP.C.ink)
+                            Text(L("cities.subtitle")).font(OP.F.caption).foregroundStyle(OP.C.sub).multilineTextAlignment(.leading)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(OP.C.sub).accessibilityHidden(true)
+                    }
+                    .opCard()
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("discover.cities")
                 HStack(spacing: OP.S.s) {
                     NavigationLink(value: Route.organizations) { shortcut(L("discover.organizations"), "building.2") }
                     NavigationLink(value: Route.resources) { shortcut(L("discover.resources"), "heart.text.square") }

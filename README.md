@@ -31,8 +31,19 @@ xcodebuild -scheme OpenPride -destination 'platform=iOS Simulator,name=iPhone 18
 - Debug uses `https://dev.openpride.run`; Release uses `https://openpride.run` (`OP_ENVIRONMENT`).
 - Strings live in `ios/App/Resources/Localizable.xcstrings` (pt-PT source, en, es).
 - `ios/scripts/archive.sh` makes a signed Release archive. It needs the App Store provisioning profile for `run.openpride.app`.
-- Deep links: `https://openpride.run/{events,groups,news,organizations}/<slug>`, `/concierge`, `/resources`, and the `openpride://` equivalents.
+- Deep links: `https://openpride.run/{events,groups,news,organizations,cities,places}/<slug>`, `/cities`, `/concierge`, `/concierge/workflows`, `/resources`, `/me/passport`, `/me/plans/<id>`, plan invites `/plan-invites/<token>` (and `/plans/join/<token>`, the path the API currently mints), and the `openpride://` equivalents.
+- QA (Debug builds only, never production): `-OPInitialLink openpride://…` opens a screen; `-OPQASession <cookie>` signs the simulator into a dev test account. Never commit a session value.
 
 ## Status
 
 SwiftUI app with five tabs (Home, Discover, Community, News, My Life), the Pride Concierge, sign-in and sign-up, and deep links. Sessions are stored in the Keychain only and wiped on sign-out.
+
+OP-EVO-2026-12-05-01 adds:
+- **City Graph** (Discover → Cities): city hubs (this week, free, places, organisations, resources), a data-quality score with an explanation, freshness, place detail with trust/provenance badges and evidence-backed accessibility, "Suggest a correction", and an optional MapKit map of public event/venue coordinates only. The app never requests or shows the member's location.
+- **Pride Passport** (My Life): private entries, self-reported check-ins labelled as such, enable/pause/retention, export (share sheet), delete-all with confirmation, per-item share links shown once and revocable.
+- **Shared plans** (My Life → Plans): items, votes, notes, owner invite links (ShareLink, revoke), joining from invite links, member visibility, leave, `.ics` export, and Add to Calendar through EventKit write-only access requested only after an explicit tap.
+- **Concierge workflows** (Concierge sheet or My Life): the six verified workflows, progress, proposals awaiting confirmation (per-step), confirm/cancel/resume, verified receipts, and unavailable integrations shown truthfully.
+
+### Navigation decision (spec §5)
+
+The five tabs stay. Moving News into an Explore tab would save one tab, but §5 asks for task-based evidence (completion, taps, confusion) before changing navigation, and none exists yet. The new features slot into existing places instead: Cities sits at the top of Discover (which is the "Explore" surface), Passport, Plans and workflow runs live in My Life, and the Concierge stays one tap away in every tab's toolbar and the iPad sidebar. Revisit after task-based testing: if most news reading starts from Home or Discover, fold News into Discover as a feed.

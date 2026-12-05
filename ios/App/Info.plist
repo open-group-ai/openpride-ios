@@ -26,6 +26,8 @@
 		<string>en</string>
 		<string>es</string>
 	</array>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>O OpenPride adiciona ao teu calendário os itens com horário de um plano, apenas quando tocas em “Adicionar ao calendário”. Não lê os teus eventos.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

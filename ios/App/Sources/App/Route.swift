@@ -30,6 +30,14 @@ enum Route: Hashable {
     case notifications
     case profile
     case privacy
+    case cities
+    case city(String)             // slug
+    case place(String)            // slug or id
+    case passport
+    case plan(String)             // id
+    case planInvite(String)       // invite token (never stored)
+    case workflows
+    case workflowRun(String)      // id
 }
 
 /// Where a URL should take the user.
@@ -45,10 +53,10 @@ enum DeepLink: Equatable {
         case .tab(let t): return t
         case .route(let r):
             switch r {
-            case .event, .organization, .organizations, .resources: return .discover
+            case .event, .organization, .organizations, .resources, .cities, .city, .place: return .discover
             case .group, .groups: return .community
             case .news: return .news
-            case .rsvps, .saved, .plans, .notifications, .profile, .privacy: return .myLife
+            case .rsvps, .saved, .plans, .notifications, .profile, .privacy, .passport, .plan, .planInvite, .workflows, .workflowRun: return .myLife
             }
         }
     }

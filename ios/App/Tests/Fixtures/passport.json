@@ -1,0 +1,24 @@
+{
+ "settings": {
+  "enabled": true,
+  "paused": false,
+  "retention_days": null,
+  "updated_at": null
+ },
+ "entries": [
+  {
+   "id": "f82d59ea-7e51-40cb-8cd5-522d1af8519e",
+   "kind": "checkin_self",
+   "ref_kind": "place",
+   "ref_id": "35634562-35f3-4204-bbd8-133a3397cd02",
+   "title": "Visited Arco Books",
+   "body": "Nice afternoon",
+   "occurred_on": "2026-12-04",
+   "attestation": "self_reported",
+   "shared": true,
+   "shared_at": "2026-12-05T17:25:50.509Z",
+   "created_at": "2026-12-05T17:25:39.085Z",
+   "updated_at": "2026-12-05T17:25:50.509Z"
+  }
+ ]
+}

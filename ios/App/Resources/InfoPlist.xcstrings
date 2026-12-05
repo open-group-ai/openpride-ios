@@ -1,0 +1,29 @@
+{
+  "sourceLanguage": "pt-PT",
+  "version": "1.0",
+  "strings": {
+    "NSCalendarsWriteOnlyAccessUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O OpenPride adiciona ao teu calendário os itens com horário de um plano, apenas quando tocas em “Adicionar ao calendário”. Não lê os teus eventos."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenPride adds a plan's timed items to your calendar only when you tap “Add to Calendar”. It never reads your events."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenPride añade a tu calendario los elementos con horario de un plan solo cuando tocas «Añadir al calendario». No lee tus eventos."
+          }
+        }
+      }
+    }
+  }
+}

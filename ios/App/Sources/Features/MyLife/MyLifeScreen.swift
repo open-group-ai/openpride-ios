@@ -20,7 +20,9 @@ struct MyLifeScreen: View {
                 Section(L("mylife.activity")) {
                     row(.rsvps, L("mylife.rsvps"), "checkmark.circle")
                     row(.saved, L("mylife.saved"), "bookmark")
+                    row(.passport, L("passport.title"), "book.closed")
                     row(.plans, L("mylife.plans"), "list.bullet.rectangle")
+                    row(.workflows, L("workflows.title"), "sparkles.rectangle.stack")
                     NavigationLink(value: Route.notifications) {
                         Label(L("mylife.notifications"), systemImage: "bell")
                             .badge(u.unreadNotifications ?? 0)
@@ -168,10 +170,18 @@ struct PlansScreen: View {
                     LazyVStack(alignment: .leading, spacing: OP.S.m) {
                         ForEach(plans) { p in
                             VStack(alignment: .leading, spacing: OP.S.xs) {
-                                HStack {
-                                    Text(p.title).font(OP.F.h3)
-                                    if p.byAssistant == true { Badge(text: L("plans.byConcierge"), systemImage: "sparkles", tone: .accent) }
+                                NavigationLink(value: Route.plan(p.id)) {
+                                    HStack {
+                                        Text(p.title).font(OP.F.h3).foregroundStyle(OP.C.ink).multilineTextAlignment(.leading)
+                                        if p.byAssistant == true { Badge(text: L("plans.byConcierge"), systemImage: "sparkles", tone: .accent) }
+                                        Spacer()
+                                        Image(systemName: "chevron.right").foregroundStyle(OP.C.sub).accessibilityHidden(true)
+                                    }
+                                    .frame(minHeight: OP.S.touch)
+                                    .contentShape(Rectangle())
                                 }
+                                .buttonStyle(.plain)
+                                .accessibilityHint(L("plan.open.hint"))
                                 if let d = OPJSON.date(p.startsOn) { Text(L10n.day(d)).font(OP.F.sub).foregroundStyle(OP.C.sub) }
                                 if let n = p.notes, !n.isEmpty { Text(n).font(OP.F.sub) }
                                 ForEach(p.events ?? []) { e in

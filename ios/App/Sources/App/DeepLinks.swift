@@ -2,7 +2,9 @@ import Foundation
 
 /// Maps canonical web URLs (https://openpride.run/…, https://dev.openpride.run/…) and the
 /// `openpride://` scheme to in-app destinations, using the same paths as the website:
-/// `/events/:slug`, `/groups/:slug`, `/news/:id`, `/organizations/:slug`, `/concierge`.
+/// `/events/:slug`, `/groups/:slug`, `/news/:id`, `/organizations/:slug`, `/concierge`,
+/// `/cities/:slug`, `/places/:slug`, `/me/passport`, `/me/plans/:id` and plan invite links
+/// (`/plan-invites/:token`, and `/plans/join/:token` as currently minted by the API).
 enum DeepLinks {
     static let hosts: Set<String> = ["openpride.run", "www.openpride.run", "dev.openpride.run"]
     static let scheme = "openpride"
@@ -27,11 +29,30 @@ enum DeepLinks {
         let valid = arg.map(isSafeSegment) ?? false
 
         switch head {
-        case "concierge": return .concierge
+        case "concierge":
+            if arg?.lowercased() == "workflows" { return .route(.workflows) }
+            if arg?.lowercased() == "runs", parts.count > 2, isSafeSegment(parts[2]) { return .route(.workflowRun(parts[2])) }
+            return .concierge
+        case "cities", "city": return valid ? .route(.city(arg!)) : (arg == nil ? .route(.cities) : nil)
+        case "places": return valid ? .route(.place(arg!)) : nil
+        case "passport": return arg == nil ? .route(.passport) : nil
+        case "plan-invites": return valid ? .route(.planInvite(arg!)) : nil
+        case "plans":
+            if arg?.lowercased() == "join" { return parts.count > 2 && isSafeSegment(parts[2]) ? .route(.planInvite(parts[2])) : nil }
+            return valid ? .route(.plan(arg!)) : (arg == nil ? .route(.plans) : nil)
+        case "me", "my-life":
+            guard let sub = arg?.lowercased() else { return .tab(.myLife) }
+            let third = parts.count > 2 ? parts[2] : nil
+            switch sub {
+            case "passport": return .route(.passport)
+            case "plans":
+                if let third { return isSafeSegment(third) ? .route(.plan(third)) : nil }
+                return .route(.plans)
+            default: return .tab(.myLife)
+            }
         case "home": return .tab(.home)
         case "discover": return .tab(.discover)
         case "community": return .tab(.community)
-        case "me", "my-life": return .tab(.myLife)
         case "events": return valid ? .route(.event(arg!)) : (arg == nil ? .tab(.discover) : nil)
         case "groups": return valid ? .route(.group(arg!)) : .route(.groups)
         case "news": return valid ? .route(.news(arg!)) : (arg == nil ? .tab(.news) : nil)

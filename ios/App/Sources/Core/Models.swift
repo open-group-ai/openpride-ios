@@ -162,7 +162,7 @@ struct CityCount: Decodable, Hashable, Identifiable {
     let events: Int?
     var id: String { "\(city)-\(country ?? "")" }
 }
-struct CitiesResponse: Decodable { let cities: [CityCount] }
+struct CitiesResponse: Decodable { let cities: [CityCount]; let hubs: [CityHubSummary]? }
 
 // MARK: Organizations & resources
 
@@ -395,6 +395,8 @@ struct ConciergeResponse: Decodable {
     let missing: [String]
     let steps: [ConciergeStep]?
     let signedIn: Bool?
+    /// Verified workflow matching the request (started only when the member taps it).
+    let suggestedWorkflow: String?
 }
 
 struct ReceiptResult: Decodable, Hashable {

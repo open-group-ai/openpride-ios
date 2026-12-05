@@ -94,6 +94,11 @@ struct ConciergeScreen: View {
             PrideBar()
             Text(L("concierge.intro.title")).font(OP.F.h2)
             Text(L("concierge.intro.message")).font(OP.F.sub).foregroundStyle(OP.C.sub)
+            NavigationLink(value: Route.workflows) {
+                Label(L("workflows.open"), systemImage: "sparkles.rectangle.stack").font(OP.F.subBold)
+                    .frame(maxWidth: .infinity, minHeight: OP.S.touch, alignment: .leading)
+            }
+            .accessibilityIdentifier("concierge.workflows")
             if !app.isSignedIn {
                 Label(L("concierge.signedOutNote"), systemImage: "person.crop.circle.badge.questionmark").font(OP.F.caption).foregroundStyle(OP.C.sub)
             }
@@ -162,6 +167,12 @@ private struct TurnView: View {
             }
             if !r.reply.isEmpty { Text(r.reply).font(OP.F.body) }
             if !r.ai { Text(L("concierge.basicModeNote")).font(OP.F.caption).foregroundStyle(OP.C.sub) }
+            if let w = r.suggestedWorkflow, WorkflowName(rawValue: w) != nil {
+                NavigationLink(value: Route.workflows) {
+                    Label(Lf("concierge.suggestedWorkflow", Lk("workflow", w)), systemImage: "checkmark.shield").font(OP.F.subBold)
+                        .frame(minHeight: OP.S.touch, alignment: .leading)
+                }
+            }
 
             if !r.missing.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
