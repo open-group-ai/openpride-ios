@@ -10,6 +10,7 @@ struct CommunityScreen: View {
             VStack(alignment: .leading, spacing: OP.S.m) {
                 SegmentedChoice(label: L("community.section"), selection: $segment,
                                 options: [(0, L("community.feed")), (1, L("community.groups"))])
+                    .accessibilityIdentifier("community.section")
                 if segment == 0 {
                     Text(L("community.feedNote")).font(OP.F.caption).foregroundStyle(OP.C.sub)
                     StateSwitch(state: feed, isEmpty: { $0.isEmpty }, emptyTitle: L("feed.empty.title"),
@@ -68,6 +69,7 @@ struct GroupsList: View {
 
     private func link(_ g: CommunityGroup) -> some View {
         NavigationLink(value: Route.group(g.slug ?? g.id)) { GroupRow(group: g).opCard() }.buttonStyle(.plain)
+            .accessibilityIdentifier("group.row")
     }
 
     private func load() async {
@@ -80,14 +82,22 @@ struct GroupsList: View {
 
 struct GroupRow: View {
     let group: CommunityGroup
+    /// The group screen shows the whole description; lists preview two lines.
+    var fullDescription = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         VStack(alignment: .leading, spacing: OP.S.xxs) {
-            HStack(spacing: OP.S.xs) {
+            // A column at accessibility sizes, so the name is not broken mid-word beside the badges.
+            AdaptiveRow(spacing: OP.S.xs) {
                 Text(group.name).font(OP.F.headline)
                 if group.isDemo == true { DemoBadge() }
                 if group.visibility == "private" { Image(systemName: "lock").foregroundStyle(OP.C.sub).accessibilityLabel(L("group.private")) }
             }
-            if let d = group.description, !d.isEmpty { Text(d).font(OP.F.sub).foregroundStyle(OP.C.sub).lineLimit(2) }
+            if let d = group.description, !d.isEmpty {
+                // Shown in full at accessibility sizes (the audit reported the two-line preview as clipped).
+                Text(d).font(OP.F.sub).foregroundStyle(OP.C.sub)
+                    .lineLimit(fullDescription || typeSize.isAccessibilitySize ? nil : 2)
+            }
             HStack(spacing: OP.S.xs) {
                 if let m = group.members { Text(Lf("group.members %lld", m)).font(OP.F.caption).foregroundStyle(OP.C.sub) }
                 if let c = group.city { Text("· \(c)").font(OP.F.caption).foregroundStyle(OP.C.sub) }
@@ -131,7 +141,8 @@ struct GroupDetailScreen: View {
         let active = d.membership?.status == "active"
         let pending = d.membership?.status == "pending"
         VStack(alignment: .leading, spacing: OP.S.m) {
-            GroupRow(group: d.group).opCard()
+            GroupRow(group: d.group, fullDescription: true).opCard()
+                .accessibilityIdentifier("group.detail")
             if let actionError { InlineError(error: actionError) }
             HStack(spacing: OP.S.s) {
                 if active {

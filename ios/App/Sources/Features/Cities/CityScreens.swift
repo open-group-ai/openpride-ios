@@ -305,9 +305,9 @@ private struct QualitySheet: View {
                     if hub.quality?.meetsMinimumDensity == false {
                         Label(L("city.quality.notDense"), systemImage: "exclamationmark.triangle").font(OP.F.sub).foregroundStyle(OP.C.amber)
                     }
-                } footer: { Text(L("city.quality.noMembers")) }
+                } footer: { FormFooter(L("city.quality.noMembers")) }
                 if let f = hub.freshness {
-                    Section(L("city.freshness")) {
+                    FormSection(L("city.freshness")) {
                         row(Lk("freshness", "fresh"), "\(f.fresh ?? 0)")
                         row(Lk("freshness", "aging"), "\(f.aging ?? 0)")
                         row(Lk("freshness", "stale"), "\(f.stale ?? 0)")

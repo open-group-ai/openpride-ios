@@ -59,33 +59,37 @@ struct ConciergeScreen: View {
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: OP.S.l) {
-                        intro
-                        ForEach(Array(model.turns.enumerated()), id: \.element.id) { i, turn in
-                            TurnView(turn: turn, index: i, model: model, inputFocused: $inputFocused).id(turn.id)
+            // The composer follows the conversation in a stack (not a safe-area inset), so VoiceOver reads the
+            // heading and the conversation first; as an inset it came first in the accessibility order.
+            VStack(spacing: 0) {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: OP.S.l) {
+                            intro
+                            ForEach(Array(model.turns.enumerated()), id: \.element.id) { i, turn in
+                                TurnView(turn: turn, index: i, model: model, inputFocused: $inputFocused).id(turn.id)
+                            }
+                            if model.sending {
+                                HStack(spacing: OP.S.xs) { ProgressView(); Text(L("concierge.thinking")).font(OP.F.sub).foregroundStyle(OP.C.sub) }
+                                    .accessibilityElement(children: .combine)
+                            }
                         }
-                        if model.sending {
-                            HStack(spacing: OP.S.xs) { ProgressView(); Text(L("concierge.thinking")).font(OP.F.sub).foregroundStyle(OP.C.sub) }
-                                .accessibilityElement(children: .combine)
-                        }
+                        .padding(OP.S.gutter)
+                        .frame(maxWidth: 760).frame(maxWidth: .infinity)
                     }
-                    .padding(OP.S.gutter)
-                    .frame(maxWidth: 760).frame(maxWidth: .infinity)
+                    .onChange(of: model.turns.count) {
+                        guard let last = model.turns.last?.id else { return }
+                        if reduceMotion { proxy.scrollTo(last, anchor: .top) }
+                        else { withAnimation { proxy.scrollTo(last, anchor: .top) } }
+                    }
                 }
-                .onChange(of: model.turns.count) {
-                    guard let last = model.turns.last?.id else { return }
-                    if reduceMotion { proxy.scrollTo(last, anchor: .top) }
-                    else { withAnimation { proxy.scrollTo(last, anchor: .top) } }
-                }
+                .background(OP.C.bg2)
+                composer
             }
-            .background(OP.C.bg2)
-            .safeAreaInset(edge: .bottom) { composer }
             .navigationTitle(L("concierge.title"))
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("common.close")) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("common.close")) { dismiss() }.accessibilityIdentifier("concierge.close") } }
         }
     }
 
@@ -93,6 +97,8 @@ struct ConciergeScreen: View {
         VStack(alignment: .leading, spacing: OP.S.s) {
             PrideBar()
             Text(L("concierge.intro.title")).font(OP.F.h2)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("concierge.title")
             Text(L("concierge.intro.message")).font(OP.F.sub).foregroundStyle(OP.C.sub)
             NavigationLink(value: Route.workflows) {
                 Label(L("workflows.open"), systemImage: "sparkles.rectangle.stack").font(OP.F.subBold)
@@ -120,7 +126,7 @@ struct ConciergeScreen: View {
 
     private var composer: some View {
         HStack(spacing: OP.S.xs) {
-            TextField(L("concierge.placeholder"), text: $model.input, axis: .vertical)
+            TextField(L("concierge.placeholder"), text: $model.input, prompt: .opPrompt(L("concierge.placeholder")), axis: .vertical)
                 .lineLimit(1...4)
                 .focused($inputFocused)
                 .modifier(FieldStyle())

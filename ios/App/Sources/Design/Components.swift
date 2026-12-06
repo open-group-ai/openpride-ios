@@ -181,6 +181,36 @@ struct ListSectionHeader: View {
     }
 }
 
+/// Form/List section header in the app's secondary text colour. The system header colour measured
+/// below 4.5:1 on the grouped background ("Contrast nearly passed" in the accessibility audit).
+struct FormHeader: View {
+    let title: String
+    init(_ title: String) { self.title = title }
+    var body: some View {
+        Text(title).foregroundStyle(OP.C.sub).accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Form/List section footer in the app's secondary text colour (the system footer colour is below 4.5:1).
+struct FormFooter: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).foregroundStyle(OP.C.sub) }
+}
+
+/// A titled Form/List section whose header uses `FormHeader`.
+struct FormSection<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: () -> Content
+    init(_ title: String, @ViewBuilder content: @escaping () -> Content) { self.title = title; self.content = content }
+    var body: some View { Section { content() } header: { FormHeader(title) } }
+}
+
+extension Text {
+    /// Text-field placeholder in the secondary text colour; the system placeholder grey is about 2.5:1.
+    static func opPrompt(_ s: String) -> Text { Text(s).foregroundStyle(OP.C.sub) }
+}
+
 struct SectionHeader: View {
     let title: String
     var body: some View {

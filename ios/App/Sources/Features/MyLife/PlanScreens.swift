@@ -69,11 +69,11 @@ struct PlanDetailScreen: View {
         if d.role == "invited" {
             Section { Text(L("plan.invited.message")).font(OP.F.sub) }
         } else {
-            Section(L("plan.items")) {
+            FormSection(L("plan.items")) {
                 if d.items.isEmpty { Text(L("plan.items.empty")).font(OP.F.sub).foregroundStyle(OP.C.sub) }
                 ForEach(d.items) { item in itemRow(item, d) }
             }
-            Section(L("plan.members")) {
+            FormSection(L("plan.members")) {
                 ForEach(d.members) { m in
                     HStack {
                         Image(systemName: m.isOwner == true ? "crown" : "person.crop.circle").foregroundStyle(OP.C.sub).accessibilityHidden(true)
@@ -144,7 +144,7 @@ struct PlanDetailScreen: View {
             } else {
                 Button { Task { await exportICS() } } label: { Label(L("plan.calendar.ics"), systemImage: "doc.badge.arrow.up") }.disabled(working)
             }
-        } header: { Text(L("plan.calendar")) } footer: { Text(L("plan.calendar.footer")) }
+        } header: { FormHeader(L("plan.calendar")) } footer: { FormFooter(L("plan.calendar.footer")) }
     }
 
     @ViewBuilder private func invitesSection(_ d: PlanDetailResponse) -> some View {
@@ -172,7 +172,7 @@ struct PlanDetailScreen: View {
                 }
                 .frame(minHeight: OP.S.touch)
             }
-        } header: { Text(L("plan.invites")) } footer: { Text(L("plan.invites.footer")) }
+        } header: { FormHeader(L("plan.invites")) } footer: { FormFooter(L("plan.invites.footer")) }
     }
 
     private func inviteLine(_ i: PlanInvite) -> String {
@@ -185,7 +185,7 @@ struct PlanDetailScreen: View {
             Toggle(L("plan.prefs.profile"), isOn: Binding(get: { me.showProfile ?? true }, set: { v in Task { await prefs(profile: v, attendance: nil) } }))
             Toggle(L("plan.prefs.attendance"), isOn: Binding(get: { me.showAttendance ?? true }, set: { v in Task { await prefs(profile: nil, attendance: v) } }))
             Button(L("plan.leave"), role: .destructive) { confirmLeave = true }
-        } header: { Text(L("plan.prefs")) } footer: { Text(L("plan.prefs.footer")) }
+        } header: { FormHeader(L("plan.prefs")) } footer: { FormFooter(L("plan.prefs.footer")) }
     }
 
     // MARK: Actions
@@ -242,7 +242,7 @@ private struct AddNoteSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { TextField(L("plan.note.placeholder"), text: $note, axis: .vertical).lineLimit(2...6) } footer: { Text(L("plan.note.footer")) }
+                Section { TextField(L("plan.note.placeholder"), text: $note, prompt: .opPrompt(L("plan.note.placeholder")), axis: .vertical).lineLimit(2...6) } footer: { FormFooter(L("plan.note.footer")) }
                 if let error { Section { InlineError(error: error) } }
             }
             .navigationTitle(L("plan.addNote"))

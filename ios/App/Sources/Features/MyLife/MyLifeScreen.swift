@@ -15,8 +15,15 @@ struct MyLifeScreen: View {
                 Section {
                     VStack(alignment: .leading, spacing: OP.S.xxs) {
                         Text(u.chosenName?.nilIfEmpty ?? u.displayName).font(OP.F.h2)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("mylife.name")
                         if let p = u.pronouns, !p.isEmpty { Text(p).font(OP.F.sub).foregroundStyle(OP.C.sub) }
-                        if let e = u.email { Text(e).font(OP.F.caption).foregroundStyle(OP.C.sub) }
+                        if let e = u.email {
+                            // Named, so VoiceOver announces what the address is (the audit found the bare address not human-readable).
+                            Text(e).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                                .accessibilityLabel("\(L("auth.email")): \(e)")
+                                .accessibilityIdentifier("mylife.email")
+                        }
                         PrideBar(height: 3).padding(.top, OP.S.xs)
                     }
                     .padding(.vertical, OP.S.xs)
@@ -28,20 +35,21 @@ struct MyLifeScreen: View {
                     } header: { ListSectionHeader(title: L("org.invites.title")) }
                 }
                 Section {
-                    row(.rsvps, L("mylife.rsvps"), "checkmark.circle")
-                    row(.saved, L("mylife.saved"), "bookmark")
-                    row(.passport, L("passport.title"), "book.closed")
-                    row(.plans, L("mylife.plans"), "list.bullet.rectangle")
-                    row(.workflows, L("workflows.title"), "sparkles.rectangle.stack")
-                    row(.follows, L("me.profile.follows"), "bell")
+                    row(.rsvps, L("mylife.rsvps"), "checkmark.circle", id: "mylife.rsvps")
+                    row(.saved, L("mylife.saved"), "bookmark", id: "mylife.saved")
+                    row(.passport, L("passport.title"), "book.closed", id: "mylife.passport")
+                    row(.plans, L("mylife.plans"), "list.bullet.rectangle", id: "mylife.plans")
+                    row(.workflows, L("workflows.title"), "sparkles.rectangle.stack", id: "mylife.workflows")
+                    row(.follows, L("me.profile.follows"), "bell", id: "mylife.follows")
                     NavigationLink(value: Route.notifications) {
                         Label(L("mylife.notifications"), systemImage: "bell")
                             .badge(u.unreadNotifications ?? 0)
                     }
                     .frame(minHeight: OP.S.touch)
+                    .accessibilityIdentifier("mylife.notifications")
                 } header: { ListSectionHeader(title: L("mylife.activity")) }
                 Section {
-                    row(.posterIntake, L("intake.title"), "doc.viewfinder")
+                    row(.posterIntake, L("intake.title"), "doc.viewfinder", id: "mylife.posterIntake")
                     Button { safari = IdentifiableURL(url: app.environment.web("/organize")) } label: {
                         Label(L("intake.openStudio"), systemImage: "safari")
                     }
@@ -49,8 +57,8 @@ struct MyLifeScreen: View {
                     .accessibilityHint(L("a11y.opensWebsite"))
                 } header: { ListSectionHeader(title: L("mylife.organize")) } footer: { Text(L("mylife.organize.footer")).foregroundStyle(OP.C.sub) }
                 Section {
-                    row(.profile, L("mylife.profile"), "person.text.rectangle")
-                    row(.privacy, L("mylife.privacy"), "lock.shield")
+                    row(.profile, L("mylife.profile"), "person.text.rectangle", id: "mylife.profile")
+                    row(.privacy, L("mylife.privacy"), "lock.shield", id: "mylife.privacyScreen")
                     Button(role: .destructive) { confirmSignOut = true } label: {
                         Label(L("auth.signOut"), systemImage: "rectangle.portrait.and.arrow.right")
                     }
@@ -62,6 +70,8 @@ struct MyLifeScreen: View {
                     VStack(alignment: .leading, spacing: OP.S.s) {
                         PrideBar()
                         Text(L("mylife.signedOut.title")).font(OP.F.h2)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("mylife.signedOut.title")
                         Text(L("mylife.signedOut.message")).font(OP.F.sub).foregroundStyle(OP.C.sub)
                             .accessibilityIdentifier("mylife.signedOut.message")
                         Button(L("auth.signIn")) { app.presentSignIn() }.buttonStyle(.opPrimary)
@@ -136,8 +146,9 @@ struct MyLifeScreen: View {
         }
     }
 
-    private func row(_ r: Route, _ title: String, _ icon: String) -> some View {
+    private func row(_ r: Route, _ title: String, _ icon: String, id: String) -> some View {
         NavigationLink(value: r) { Label(title, systemImage: icon) }.frame(minHeight: OP.S.touch)
+            .accessibilityIdentifier(id)
     }
 }
 
@@ -306,7 +317,13 @@ struct NotificationsScreen: View {
             .opReadableListWidth()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button(L("notifications.markRead")) { Task { try? await app.api.markNotificationsRead(); await load(); await app.refreshUser() } }
+                    // Icon only, so the screen title is not truncated beside it at large text sizes; the label is
+                    // still read by VoiceOver and shown by the Large Content Viewer.
+                    Button { Task { try? await app.api.markNotificationsRead(); await load(); await app.refreshUser() } } label: {
+                        Label(L("notifications.markRead"), systemImage: "checkmark.circle")
+                    }
+                    .labelStyle(.iconOnly)
+                    .accessibilityIdentifier("notifications.markRead")
                 }
             }
             .task(id: app.sessionEpoch) { await load() }

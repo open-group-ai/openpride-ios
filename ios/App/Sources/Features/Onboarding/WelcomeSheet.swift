@@ -25,36 +25,58 @@ struct WelcomeSheet: View {
                     }
                     .padding(.vertical, OP.S.xs)
                 }
-                Section(L("welcome.city")) {
+                FormSection(L("welcome.city")) {
                     switch hubs {
                     case .idle, .loading: ProgressView().frame(maxWidth: .infinity)
                     case .loaded(let list) where list.isEmpty:
                         Text(L("welcome.cityNone")).font(OP.F.sub).foregroundStyle(OP.C.sub)
                     case .loaded(let list):
-                        Picker(L("welcome.city"), selection: $city) {
-                            Text(L("welcome.cityAny")).tag("")
-                            ForEach(list) { Text($0.name).tag($0.slug) }
+                        // A row that opens a list of cities, rather than a menu picker: the menu's label
+                        // is drawn on one line and the selected city was reported as clipped text. This
+                        // row and the list rows wrap at any text size.
+                        NavigationLink {
+                            CityChoiceList(cities: list, selection: $city)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L("welcome.city")).font(OP.F.body)
+                                Text(list.first { $0.slug == city }?.name ?? L("welcome.cityAny"))
+                                    .font(OP.F.sub).foregroundStyle(OP.C.sub)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: OP.S.touch, alignment: .leading)
                         }
+                        .accessibilityElement(children: .combine)
                     case .failed:
                         Text(L("welcome.cityNone")).font(OP.F.sub).foregroundStyle(OP.C.sub)
                     }
                 }
                 Section {
                     CategoryChips(selected: topics) { c, on in if on { topics.insert(c) } else { topics.remove(c) } }
-                } header: { Text(L("welcome.topics")) } footer: { Text(L("welcome.topicsHint")) }
+                } header: { FormHeader(L("welcome.topics")) } footer: { FormFooter(L("welcome.topicsHint")) }
                 Section {
                     ForEach(Activation.accessibilityNeeds, id: \.self) { n in
                         Toggle(Lk("access.need", n), isOn: Binding(get: { access.contains(n) }, set: { if $0 { access.insert(n) } else { access.remove(n) } }))
                     }
-                } header: { Text(L("welcome.access")) } footer: { Text(L("welcome.accessHint")) }
+                } header: { FormHeader(L("welcome.access")) } footer: { FormFooter(L("welcome.accessHint")) }
                 Section {
-                    Picker(L("welcome.role"), selection: $role) {
-                        Text(L("welcome.roleNone")).tag("")
-                        ForEach(Activation.roles, id: \.self) { Text(L("welcome.roles.\($0)")).tag($0) }
+                    // One row per choice rather than an inline Picker with its label hidden: the hidden label
+                    // was reported as clipped text. The header names the choice.
+                    ForEach([""] + Activation.roles, id: \.self) { r in
+                        Button { role = r } label: {
+                            HStack {
+                                Text(r.isEmpty ? L("welcome.roleNone") : L("welcome.roles.\(r)"))
+                                    .multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                if role == r {
+                                    Image(systemName: "checkmark").foregroundStyle(OP.C.accent).accessibilityHidden(true)
+                                }
+                            }
+                            .frame(minHeight: OP.S.touch)
+                            .contentShape(Rectangle())
+                        }
+                        .foregroundStyle(OP.C.ink)
+                        .accessibilityAddTraits(role == r ? [.isSelected] : [])
                     }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                } header: { Text(L("welcome.role")) } footer: { Text(L("welcome.roleHint")) }
+                } header: { FormHeader(L("welcome.role")) } footer: { FormFooter(L("welcome.roleHint")) }
                 if let error { Section { InlineError(error: error) } }
                 Section {
                     Button { Task { await save() } } label: {
@@ -73,6 +95,7 @@ struct WelcomeSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L("welcome.skip")) { Task { await skip() } }.disabled(busy)
+                        .accessibilityIdentifier("welcome.skip.toolbar")
                 }
             }
         }
@@ -120,6 +143,37 @@ struct WelcomeSheet: View {
         if let u = try? await app.api.saveOnboarding(.skip) { app.updateUser(u) }
         busy = false
         dismiss()
+    }
+}
+
+/// The city choice for the welcome sheet: one row per city hub, with a checkmark on the selected one.
+private struct CityChoiceList: View {
+    let cities: [CityHubSummary]
+    @Binding var selection: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List {
+            row(L("welcome.cityAny"), slug: "")
+            ForEach(cities) { row($0.name, slug: $0.slug) }
+        }
+        .navigationTitle(L("welcome.city"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func row(_ title: String, slug: String) -> some View {
+        Button { selection = slug; dismiss() } label: {
+            HStack {
+                Text(title).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                if selection == slug {
+                    Image(systemName: "checkmark").foregroundStyle(OP.C.accent).accessibilityHidden(true)
+                }
+            }
+            .frame(minHeight: OP.S.touch)
+            .contentShape(Rectangle())
+        }
+        .foregroundStyle(OP.C.ink)
+        .accessibilityAddTraits(selection == slug ? [.isSelected] : [])
     }
 }
 

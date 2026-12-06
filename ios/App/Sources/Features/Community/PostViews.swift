@@ -156,7 +156,7 @@ struct CommentsSheet: View {
                     VStack(spacing: OP.S.xs) {
                         if let error { InlineError(error: error) }
                         HStack {
-                            TextField(L("comments.placeholder"), text: $text, axis: .vertical).modifier(FieldStyle())
+                            TextField(L("comments.placeholder"), text: $text, prompt: .opPrompt(L("comments.placeholder")), axis: .vertical).modifier(FieldStyle())
                             Button { Task { await send() } } label: {
                                 Image(systemName: "paperplane.fill").frame(width: OP.S.touch, height: OP.S.touch)
                             }
@@ -215,13 +215,13 @@ struct PostComposer: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField(L("composer.placeholder"), text: $text, axis: .vertical).lineLimit(4...10)
+                    TextField(L("composer.placeholder"), text: $text, prompt: .opPrompt(L("composer.placeholder")), axis: .vertical).lineLimit(4...10)
                 }
                 Section {
                     Toggle(L("composer.poll"), isOn: $isPoll).tint(OP.C.accent)
                     if isPoll {
                         ForEach(options.indices, id: \.self) { i in
-                            TextField(Lf("composer.option %lld", i + 1), text: $options[i])
+                            TextField(Lf("composer.option %lld", i + 1), text: $options[i], prompt: .opPrompt(Lf("composer.option %lld", i + 1)))
                         }
                         if options.count < 6 { Button(L("composer.addOption")) { options.append("") } }
                     }

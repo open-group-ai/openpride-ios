@@ -18,16 +18,16 @@ struct ProfileEditorScreen: View {
     var body: some View {
         MemberOnly {
             Form {
-                Section(L("profile.public")) {
-                    TextField(L("auth.displayName"), text: $displayName)
+                FormSection(L("profile.public")) {
+                    TextField(L("auth.displayName"), text: $displayName, prompt: .opPrompt(L("auth.displayName")), axis: .vertical).lineLimit(1...4)
                     Text(L("profile.displayNameNote")).font(OP.F.caption).foregroundStyle(OP.C.sub)
                 }
-                fieldSection("chosen_name", L("profile.chosenName")) { TextField(L("profile.chosenName"), text: $chosenName) }
-                fieldSection("pronouns", L("profile.pronouns")) { TextField(L("profile.pronouns.placeholder"), text: $pronouns) }
-                fieldSection("bio", L("profile.bio")) { TextField(L("profile.bio"), text: $bio, axis: .vertical).lineLimit(3...8) }
-                fieldSection("city", L("profile.city")) { TextField(L("profile.city"), text: $city) }
-                fieldSection("interests", L("profile.interests")) { TextField(L("profile.commaSeparated"), text: $interests) }
-                fieldSection("languages", L("profile.languages")) { TextField(L("profile.commaSeparated"), text: $languages) }
+                fieldSection("chosen_name", L("profile.chosenName")) { TextField(L("profile.chosenName"), text: $chosenName, prompt: .opPrompt(L("profile.chosenName")), axis: .vertical).lineLimit(1...4) }
+                fieldSection("pronouns", L("profile.pronouns")) { TextField(L("profile.pronouns.placeholder"), text: $pronouns, prompt: .opPrompt(L("profile.pronouns.placeholder")), axis: .vertical).lineLimit(1...4) }
+                fieldSection("bio", L("profile.bio")) { TextField(L("profile.bio"), text: $bio, prompt: .opPrompt(L("profile.bio")), axis: .vertical).lineLimit(3...8) }
+                fieldSection("city", L("profile.city")) { TextField(L("profile.city"), text: $city, prompt: .opPrompt(L("profile.city")), axis: .vertical).lineLimit(1...4) }
+                fieldSection("interests", L("profile.interests")) { TextField(L("profile.commaSeparated"), text: $interests, prompt: .opPrompt(L("profile.commaSeparated")), axis: .vertical).lineLimit(1...4) }
+                fieldSection("languages", L("profile.languages")) { TextField(L("profile.commaSeparated"), text: $languages, prompt: .opPrompt(L("profile.commaSeparated")), axis: .vertical).lineLimit(1...4) }
                 if let error { Section { InlineError(error: error) } }
                 if saved { Section { Label(L("profile.saved"), systemImage: "checkmark.circle.fill").foregroundStyle(OP.C.green) } }
                 Section { Text(L("profile.visibilityNote")).font(OP.F.caption).foregroundStyle(OP.C.sub) }
@@ -44,8 +44,9 @@ struct ProfileEditorScreen: View {
     }
 
     private func fieldSection<F: View>(_ key: String, _ title: String, @ViewBuilder field: () -> F) -> some View {
-        Section(title) {
-            field()
+        let input = field()
+        return FormSection(title) {
+            input
             Picker(L("profile.visibleTo"), selection: Binding(get: { visibility[key] ?? "members" }, set: { visibility[key] = $0 })) {
                 Text(L("visibility.public")).tag("public")
                 Text(L("visibility.members")).tag("members")
@@ -74,9 +75,11 @@ struct ProfileEditorScreen: View {
 
     private func save() async {
         saving = true; saved = false; error = nil; defer { saving = false }
-        let patch = ProfilePatch(displayName: displayName.trimmingCharacters(in: .whitespaces),
-                                 chosenName: chosenName, pronouns: pronouns, bio: bio, city: city,
-                                 interests: list(interests, max: 20), languages: list(languages, max: 10),
+        // The one-line fields wrap on screen; a typed line break is saved as a space.
+        let line = { (s: String) in s.replacingOccurrences(of: "\n", with: " ") }
+        let patch = ProfilePatch(displayName: line(displayName).trimmingCharacters(in: .whitespaces),
+                                 chosenName: line(chosenName), pronouns: line(pronouns), bio: bio, city: line(city),
+                                 interests: list(line(interests), max: 20), languages: list(line(languages), max: 10),
                                  visibility: visibility)
         do {
             let r = try await app.api.updateProfile(patch)
@@ -99,7 +102,7 @@ struct PrivacyScreen: View {
     var body: some View {
         MemberOnly {
             Form {
-                Section(L("privacy.sessions")) {
+                FormSection(L("privacy.sessions")) {
                     StateSwitch(state: sessions, isEmpty: { $0.isEmpty }, emptyTitle: L("privacy.noSessions"), retry: loadSessions) { list in
                         ForEach(list) { s in
                             HStack {
@@ -133,22 +136,24 @@ struct PrivacyScreen: View {
                         }
                         .disabled(exporting)
                     }
-                } header: { Text(L("privacy.data")) } footer: { Text(L("privacy.export.note")) }
+                } header: { FormHeader(L("privacy.data")) } footer: { FormFooter(L("privacy.export.note")) }
                 Section {
                     Button(L("legal.privacy")) { safari = IdentifiableURL(url: app.environment.web("/privacy")) }
                     Button(L("legal.terms")) { safari = IdentifiableURL(url: app.environment.web("/terms")) }
                 }
                 Section {
                     Text(L("privacy.delete.message")).font(OP.F.sub)
-                    TextField("DELETE", text: $deleteText)
+                    TextField("DELETE", text: $deleteText, prompt: .opPrompt("DELETE"))
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
                         .accessibilityLabel(L("privacy.delete.typeLabel"))
+                        .accessibilityIdentifier("privacy.delete.field")
                     Button(role: .destructive) { Task { await deleteAccount() } } label: {
                         HStack { Text(L("privacy.delete.action")); if deleting { Spacer(); ProgressView() } }
                     }
                     .disabled(deleteText != "DELETE" || deleting)
-                } header: { Text(L("privacy.delete.title")) }
+                    .accessibilityIdentifier("privacy.delete.action")
+                } header: { FormHeader(L("privacy.delete.title")) }
                 if let error { Section { InlineError(error: error) } }
             }
             .task(id: app.sessionEpoch) { await loadSessions() }

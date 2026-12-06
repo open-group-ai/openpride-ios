@@ -105,9 +105,9 @@ struct CorrectionSheet: View {
                         }
                     }
                     Section {
-                        TextField(L("correction.placeholder"), text: $text, axis: .vertical).lineLimit(4...10)
+                        TextField(L("correction.placeholder"), text: $text, prompt: .opPrompt(L("correction.placeholder")), axis: .vertical).lineLimit(4...10)
                             .accessibilityIdentifier("correction.body")
-                    } footer: { Text(L("correction.footer")) }
+                    } footer: { FormFooter(L("correction.footer")) }
                     if let error { Section { InlineError(error: error) } }
                 }
             }

@@ -20,7 +20,7 @@ struct AddToPlanSheet: View {
             List {
                 Section {
                     Label(itemTitle, systemImage: kind == .event ? "calendar" : "mappin.and.ellipse").font(OP.F.bodyBold)
-                } footer: { Text(L("addToPlan.footer")) }
+                } footer: { FormFooter(L("addToPlan.footer")) }
                 if let added {
                     Section {
                         Label(Lf("addToPlan.added %@", added.title), systemImage: "checkmark.circle.fill")
@@ -36,7 +36,7 @@ struct AddToPlanSheet: View {
                     EmptyStateView(title: L("plans.empty.title"), message: L("addToPlan.empty"), systemImage: "list.bullet.rectangle")
                     Section { Button { openPlans() } label: { Label(L("addToPlan.goToPlans"), systemImage: "list.bullet.rectangle") } }
                 case .loaded(let list):
-                    Section(L("addToPlan.choose")) {
+                    FormSection(L("addToPlan.choose")) {
                         ForEach(list) { p in row(p) }
                     }
                 }

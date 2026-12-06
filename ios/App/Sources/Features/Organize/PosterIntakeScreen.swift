@@ -52,6 +52,8 @@ struct PosterIntakeScreen: View {
             .safariSheet($safari)
         }
         .navigationTitle(L("intake.title"))
+        // Inline: the long title was truncated as a large title.
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     @ViewBuilder private func resultSections(_ r: ExtractResponse) -> some View {
@@ -74,7 +76,7 @@ struct PosterIntakeScreen: View {
         }
         Section {
             ForEach(ExtractResponse.fields, id: \.self) { f in fieldRow(r, f) }
-        } header: { Text(L("organize.extract.evidenceTitle")) } footer: { Text(L("organize.extract.evidenceHint")) }
+        } header: { FormHeader(L("organize.extract.evidenceTitle")) } footer: { FormFooter(L("organize.extract.evidenceHint")) }
         Section {
             Button { safari = IdentifiableURL(url: app.environment.web("/organize/events/new")) } label: {
                 Label(L("intake.continue"), systemImage: "safari")
@@ -86,7 +88,7 @@ struct PosterIntakeScreen: View {
                 copied = true
             } label: { Label(copied ? L("intake.copied") : L("intake.copy"), systemImage: copied ? "checkmark" : "doc.on.doc") }
                 .buttonStyle(.opSecondary)
-        } footer: { Text(L("intake.continueHint")) }
+        } footer: { FormFooter(L("intake.continueHint")) }
         .listRowBackground(Color.clear)
     }
 

@@ -28,9 +28,9 @@ struct WorkflowsScreen: View {
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("workflow.\(w.rawValue)")
                     }
-                } header: { Text(L("workflows.start")) } footer: { Text(L("workflows.footer")) }
+                } header: { FormHeader(L("workflows.start")) } footer: { FormFooter(L("workflows.footer")) }
 
-                Section(L("workflows.recent")) {
+                FormSection(L("workflows.recent")) {
                     switch runs {
                     case .idle, .loading: LoadingView()
                     case .failed(let e): ErrorStateView(error: e, retry: load)
@@ -61,7 +61,7 @@ struct WorkflowsScreen: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
-                } header: { Text(L("workflows.tools")) } footer: { Text(L("workflows.tools.footer")) }
+                } header: { FormHeader(L("workflows.tools")) } footer: { FormFooter(L("workflows.tools.footer")) }
             }
             .opReadableListWidth()
             .task(id: app.sessionEpoch) { await load() }
@@ -149,7 +149,7 @@ private struct WorkflowStartSheet: View {
                             ForEach(hubs) { Text($0.name).tag($0.name) }
                         }
                         if workflow != .exploreCity {
-                            TextField(L("workflow.field.title"), text: $title)
+                            TextField(L("workflow.field.title"), text: $title, prompt: .opPrompt(L("workflow.field.title")))
                             Toggle(L("workflow.field.dates"), isOn: $useDates)
                             if useDates {
                                 DatePicker(L("workflow.field.from"), selection: $from, displayedComponents: .date)
@@ -171,21 +171,21 @@ private struct WorkflowStartSheet: View {
                     }
                 case .organizeEvent:
                     Section {
-                        TextField(L("workflow.field.eventText"), text: $text, axis: .vertical).lineLimit(4...12)
-                        TextField(L("workflow.field.url"), text: $url).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    } footer: { Text(L("workflow.organize.footer")) }
+                        TextField(L("workflow.field.eventText"), text: $text, prompt: .opPrompt(L("workflow.field.eventText")), axis: .vertical).lineLimit(4...12)
+                        TextField(L("workflow.field.url"), text: $url, prompt: .opPrompt(L("workflow.field.url"))).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    } footer: { FormFooter(L("workflow.organize.footer")) }
                 case .findResource:
                     Section {
                         Picker(L("filter.category"), selection: $category) {
                             Text(L("filter.anyCategory")).tag("")
                             ForEach(Self.resourceCategories, id: \.self) { Text(Lk("resource.category", $0)).tag($0) }
                         }
-                        TextField(L("workflow.field.query"), text: $query)
-                    } footer: { Text(L("workflow.resource.footer")) }
+                        TextField(L("workflow.field.query"), text: $query, prompt: .opPrompt(L("workflow.field.query")))
+                    } footer: { FormFooter(L("workflow.resource.footer")) }
                 case .creatorCampaign:
                     Section {
-                        TextField(L("workflow.field.brief"), text: $brief, axis: .vertical).lineLimit(3...8)
-                    } footer: { Text(L("workflow.campaign.footer")) }
+                        TextField(L("workflow.field.brief"), text: $brief, prompt: .opPrompt(L("workflow.field.brief")), axis: .vertical).lineLimit(3...8)
+                    } footer: { FormFooter(L("workflow.campaign.footer")) }
                 }
                 if let error { Section { InlineError(error: error) } }
             }
@@ -288,7 +288,7 @@ struct WorkflowRunScreen: View {
         }
         FindingsSection(findings: r.output?.findings)
         if let steps = r.steps, !steps.isEmpty {
-            Section(L("workflow.progress")) {
+            FormSection(L("workflow.progress")) {
                 ForEach(steps) { s in
                     HStack(spacing: OP.S.s) {
                         Image(systemName: stepIcon(s.state)).foregroundStyle(s.state == "failed" ? OP.C.red : s.state == "succeeded" ? OP.C.green : OP.C.sub)
@@ -320,12 +320,12 @@ struct WorkflowRunScreen: View {
                 .disabled(working || proposals.allSatisfy { deselected.contains($0.seq) })
                 .accessibilityIdentifier("workflow.confirm")
                 Button(L("workflow.cancel"), role: .destructive) { confirmCancel = true }.disabled(working)
-            } header: { Text(L("workflow.proposals")) } footer: { Text(L("workflow.proposals.footer")) }
+            } header: { FormHeader(L("workflow.proposals")) } footer: { FormFooter(L("workflow.proposals.footer")) }
         }
         if r.canResume {
             Section {
                 Button { Task { await resume() } } label: { Label(L("workflow.resume"), systemImage: "arrow.clockwise") }.disabled(working)
-            } footer: { Text(Lf("workflow.attempts", r.attempts ?? 0, r.maxAttempts ?? 0)) }
+            } footer: { FormFooter(Lf("workflow.attempts", r.attempts ?? 0, r.maxAttempts ?? 0)) }
         }
         if let once = returnedOnce?.objectValue, !once.isEmpty { returnedOnceSection(once) }
         if let receipt = r.receipt { receiptSection(receipt) }
@@ -353,7 +353,7 @@ struct WorkflowRunScreen: View {
                     ShareLink(item: url) { Label(L("plan.invite.share"), systemImage: "square.and.arrow.up") }
                 }
             }
-        } footer: { Text(L("plan.invite.once")) }
+        } footer: { FormFooter(L("plan.invite.once")) }
     }
 
     @ViewBuilder private func receiptSection(_ rc: WorkflowReceipt) -> some View {
@@ -379,7 +379,7 @@ struct WorkflowRunScreen: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-        } header: { Text(L("concierge.receipt.title")) } footer: { Text(L("receipt.footer")) }
+        } header: { FormHeader(L("concierge.receipt.title")) } footer: { FormFooter(L("receipt.footer")) }
     }
 
     // MARK: Actions
@@ -425,7 +425,7 @@ private struct FindingsSection: View {
                                               ("duplicates", "workflow.findings.duplicates")]
             ForEach(groups, id: \.0) { key, title in
                 if let items = f.field(key)?.arrayValue, !items.isEmpty {
-                    Section(L(title)) {
+                    FormSection(L(title)) {
                         ForEach(Array(items.prefix(12).enumerated()), id: \.offset) { _, item in row(item) }
                     }
                 }
@@ -435,10 +435,10 @@ private struct FindingsSection: View {
                     ForEach(cap.keys.sorted(), id: \.self) { k in
                         HStack { Text(Lk("capabilityArea", k)).font(OP.F.sub); Spacer(); CapabilityBadge(status: cap[k]?.stringValue) }
                     }
-                } header: { Text(L("workflows.tools")) } footer: { Text(L("workflow.capability.footer")) }
+                } header: { FormHeader(L("workflows.tools")) } footer: { FormFooter(L("workflow.capability.footer")) }
             }
             if let draft = f.field("draft")?.objectValue, !draft.isEmpty {
-                Section(L("workflow.findings.draft")) {
+                FormSection(L("workflow.findings.draft")) {
                     ForEach(draft.keys.sorted(), id: \.self) { k in
                         if let v = draft[k]?.stringValue, !v.isEmpty { LabeledContent(Lk("draftField", k), value: v).font(OP.F.sub) }
                     }

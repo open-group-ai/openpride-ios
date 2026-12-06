@@ -23,15 +23,15 @@ struct ReportSheet: View {
                         Text(L("report.sentMessage")).font(OP.F.sub)
                     }
                 } else {
-                    Section(L("report.reason")) {
+                    FormSection(L("report.reason")) {
                         Picker(L("report.reason"), selection: $reason) {
                             ForEach(Self.reasons, id: \.self) { Text(L("report.reason.\($0)")).tag($0) }
                         }
                         .pickerStyle(.inline)
                         .labelsHidden()
                     }
-                    Section(L("report.details")) {
-                        TextField(L("report.detailsPlaceholder"), text: $details, axis: .vertical).lineLimit(3...8)
+                    FormSection(L("report.details")) {
+                        TextField(L("report.detailsPlaceholder"), text: $details, prompt: .opPrompt(L("report.detailsPlaceholder")), axis: .vertical).lineLimit(3...8)
                     }
                     if let error { Section { InlineError(error: error) } }
                     Section { Text(L("report.note")).font(OP.F.caption).foregroundStyle(OP.C.sub) }

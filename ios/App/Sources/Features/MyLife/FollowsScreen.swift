@@ -31,7 +31,7 @@ struct FollowsScreen: View {
             if let error { InlineError(error: error) }
         }
         if !f.cities.isEmpty {
-            Section(L("follows.cities")) {
+            FormSection(L("follows.cities")) {
                 ForEach(f.cities) { c in
                     row(c.name, route: .city(c.slug), key: "city:\(c.slug)") { try await app.api.setTopicFollow(.city, key: c.slug, following: false) }
                 }
@@ -39,9 +39,9 @@ struct FollowsScreen: View {
         }
         Section {
             CategoryChips(selected: Set(f.categories), disabled: busy != nil) { c, on in Task { await toggleTopic(c, on) } }
-        } header: { Text(L("welcome.topics")) } footer: { Text(L("welcome.topicsHint")) }
+        } header: { FormHeader(L("welcome.topics")) } footer: { FormFooter(L("welcome.topicsHint")) }
         if !f.organizations.isEmpty {
-            Section(L("discover.organizations")) {
+            FormSection(L("discover.organizations")) {
                 ForEach(f.organizations) { o in
                     row(o.name, route: .organization(o.slug ?? o.id), key: "org:\(o.id)") { try await app.api.setFollow(orgId: o.id, following: false) }
                 }
@@ -50,6 +50,7 @@ struct FollowsScreen: View {
         Section {
             Button { app.showWelcome = true } label: { Label(L("home.editFollows"), systemImage: "slider.horizontal.3") }
                 .frame(minHeight: OP.S.touch)
+                .accessibilityIdentifier("follows.edit")
         }
     }
 
@@ -59,10 +60,14 @@ struct FollowsScreen: View {
             Button {
                 Task { await run(key) { _ = try await unfollow() } }
             } label: {
-                if busy == key { ProgressView() } else { Image(systemName: "xmark.circle.fill").foregroundStyle(OP.C.sub) }
+                // The 44pt frame is inside the label: a borderless button in a list row only hit-tests its label.
+                SwiftUI.Group {
+                    if busy == key { ProgressView() } else { Image(systemName: "xmark.circle.fill").foregroundStyle(OP.C.sub) }
+                }
+                .frame(minWidth: OP.S.touch, minHeight: OP.S.touch)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .frame(minWidth: OP.S.touch, minHeight: OP.S.touch)
             .disabled(busy != nil)
             .accessibilityLabel(Lf("me.profile.unfollow %@", name))
         }

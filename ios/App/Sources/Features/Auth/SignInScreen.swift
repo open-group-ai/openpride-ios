@@ -11,7 +11,9 @@ struct SignInScreen: View {
     @State private var busy = false
     @State private var error: APIError?
     @State private var safari: IdentifiableURL?
+    @FocusState private var focus: Field?
 
+    enum Field { case displayName, email, password }
     enum Mode: String, CaseIterable { case signIn, signUp }
 
     private var canSubmit: Bool {
@@ -28,22 +30,29 @@ struct SignInScreen: View {
                 VStack(alignment: .leading, spacing: OP.S.l) {
                     PrideBar()
                     Text(mode == .signIn ? L("auth.signIn.title") : L("auth.signUp.title")).font(OP.F.h1)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("auth.title")
                     SegmentedChoice(label: L("auth.mode"), selection: $mode,
                                     options: [(Mode.signIn, L("auth.signIn")), (Mode.signUp, L("auth.signUp"))])
+                        .accessibilityIdentifier("auth.mode")
 
                     VStack(spacing: OP.S.s) {
                         if mode == .signUp {
-                            field(L("auth.displayName"), text: $displayName)
+                            field(L("auth.displayName"), text: $displayName, focus: .displayName, next: .email)
                                 .textContentType(.nickname)
+                                .accessibilityIdentifier("auth.displayName")
                         }
-                        field(L("auth.email"), text: $email)
+                        field(L("auth.email"), text: $email, focus: .email, next: .password)
                             .textContentType(.username)
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                        SecureField(L("auth.password"), text: $password)
+                            .accessibilityIdentifier("auth.email")
+                        SecureField(L("auth.password"), text: $password, prompt: .opPrompt(L("auth.password")))
+                            .focused($focus, equals: .password)
                             .textContentType(mode == .signUp ? .newPassword : .password)
                             .modifier(FieldStyle())
+                            .accessibilityIdentifier("auth.password")
                         if mode == .signUp {
                             Text(L("auth.password.hint")).font(OP.F.caption).foregroundStyle(OP.C.sub)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -55,6 +64,7 @@ struct SignInScreen: View {
                             Text(L("auth.acceptTerms")).font(OP.F.sub)
                         }
                         .tint(OP.C.accent)
+                        .accessibilityIdentifier("auth.acceptTerms")
                     }
 
                     if let error { InlineError(error: error) }
@@ -81,7 +91,7 @@ struct SignInScreen: View {
             }
             .background(OP.C.bg)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L("common.close")) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("common.close")) { dismiss() }.accessibilityIdentifier("auth.close") }
             }
             .safariSheet($safari)
             .onChange(of: mode) { error = nil }
@@ -97,8 +107,18 @@ struct SignInScreen: View {
         }
     }
 
-    private func field(_ title: String, text: Binding<String>) -> some View {
-        TextField(title, text: text).modifier(FieldStyle())
+    /// Wraps onto more lines instead of scrolling sideways, so a long address stays fully visible at large
+    /// text sizes (the accessibility audit reported the one-line field as clipped). Return moves to the next
+    /// field instead of inserting a line break.
+    private func field(_ title: String, text: Binding<String>, focus field: Field, next: Field) -> some View {
+        TextField(title, text: Binding(get: { text.wrappedValue }, set: { value in
+            if value.contains("\n") { focus = next }
+            text.wrappedValue = value.replacingOccurrences(of: "\n", with: "")
+        }), prompt: .opPrompt(title), axis: .vertical)
+            .lineLimit(1...4)
+            .focused($focus, equals: field)
+            .submitLabel(.next)
+            .modifier(FieldStyle())
     }
 
     private func submit() async {

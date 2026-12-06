@@ -57,7 +57,7 @@ struct PassportScreen: View {
                     if p.entries.isEmpty {
                         EmptyStateView(title: L("passport.empty.title"), message: L("passport.empty.message"), systemImage: "book.closed")
                     } else {
-                        Section(L("passport.entries")) {
+                        FormSection(L("passport.entries")) {
                             ForEach(p.entries) { e in entryRow(e) }
                         }
                     }
@@ -189,11 +189,11 @@ private struct PassportAddSheet: View {
                     if kind == "checkin_self" {
                         Label(L("passport.checkin.explain"), systemImage: "person.fill.questionmark").font(OP.F.caption).foregroundStyle(OP.C.amber)
                     }
-                    TextField(L("passport.field.title"), text: $title).accessibilityIdentifier("passport.title")
-                    TextField(L("passport.field.body"), text: $text, axis: .vertical).lineLimit(3...8)
+                    TextField(L("passport.field.title"), text: $title, prompt: .opPrompt(L("passport.field.title"))).accessibilityIdentifier("passport.title")
+                    TextField(L("passport.field.body"), text: $text, prompt: .opPrompt(L("passport.field.body")), axis: .vertical).lineLimit(3...8)
                     Toggle(L("passport.field.hasDate"), isOn: $hasDate)
                     if hasDate { DatePicker(L("passport.field.date"), selection: $date, in: ...Date().addingTimeInterval(86400 * 366), displayedComponents: .date) }
-                } footer: { Text(L("passport.private.note")) }
+                } footer: { FormFooter(L("passport.private.note")) }
                 if let error { Section { Text(error).foregroundStyle(OP.C.red) } }
             }
             .navigationTitle(L("passport.add"))
@@ -247,7 +247,7 @@ private struct PassportSettingsSheet: View {
                             Text(d.map { Lf("passport.retention.days", $0) } ?? L("passport.retention.forever")).tag(d)
                         }
                     }
-                } footer: { Text(L("passport.settings.footer")) }
+                } footer: { FormFooter(L("passport.settings.footer")) }
                 Section {
                     if let exportFile {
                         ShareLink(item: exportFile) { Label(L("privacy.export.share"), systemImage: "square.and.arrow.up") }
@@ -258,7 +258,7 @@ private struct PassportSettingsSheet: View {
                     }
                     Button(role: .destructive) { confirmDelete = true } label: { Label(L("passport.deleteAll"), systemImage: "trash") }
                     if let deletedCount { Text(Lf("passport.deleted", deletedCount)).font(OP.F.sub).foregroundStyle(OP.C.green) }
-                } header: { Text(L("privacy.data")) } footer: { Text(L("passport.export.note")) }
+                } header: { FormHeader(L("privacy.data")) } footer: { FormFooter(L("passport.export.note")) }
                 if let error { Section { Text(error).foregroundStyle(OP.C.red) } }
             }
             .disabled(saving)
