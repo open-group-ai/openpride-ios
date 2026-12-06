@@ -41,21 +41,10 @@ let project = Project(
             sources: ["App/Sources/**/*.swift"],
             resources: ["App/Resources/**"],
             entitlements: .file(path: "App/OpenPride.entitlements"),
-            scripts: [
-                // The Share Extension is embedded in Debug builds only; the App Store archive ships without it
-                // until it has its own provisioning profile. The scheme builds ShareExtension before OpenPride.
-                .post(
-                    script: """
-                    if [ "$CONFIGURATION" = "Debug" ] && [ -d "$BUILT_PRODUCTS_DIR/ShareExtension.appex" ]; then
-                      mkdir -p "$TARGET_BUILD_DIR/$PLUGINS_FOLDER_PATH"
-                      rm -rf "$TARGET_BUILD_DIR/$PLUGINS_FOLDER_PATH/ShareExtension.appex"
-                      cp -R "$BUILT_PRODUCTS_DIR/ShareExtension.appex" "$TARGET_BUILD_DIR/$PLUGINS_FOLDER_PATH/"
-                    fi
-                    """,
-                    name: "Embed Share Extension (Debug only)",
-                    basedOnDependencyAnalysis: false
-                ),
-            ],
+            // Explicit dependency: Tuist builds the extension first and embeds it (Embed Foundation Extensions).
+            // Release excludes the .appex from that phase (EXCLUDED_SOURCE_FILE_NAMES below), so the App Store
+            // archive ships without it until it has its own provisioning profile.
+            dependencies: [.target(name: "ShareExtension")],
             settings: .settings(
                 base: [
                     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
@@ -64,6 +53,7 @@ let project = Project(
                 configurations: [
                     .debug(name: "Debug", settings: ["CODE_SIGN_ENTITLEMENTS": "App/OpenPride-Debug.entitlements"]),
                     .release(name: "Release", settings: [
+                        "EXCLUDED_SOURCE_FILE_NAMES": "ShareExtension.appex",
                         "CODE_SIGN_STYLE": "Manual",
                         "DEVELOPMENT_TEAM": "4W6N6K8TQ9",
                         "CODE_SIGN_IDENTITY": "Apple Distribution",
@@ -121,7 +111,7 @@ let project = Project(
         .scheme(
             name: "OpenPride",
             shared: true,
-            buildAction: .buildAction(targets: ["ShareExtension", "OpenPride"]),
+            buildAction: .buildAction(targets: ["OpenPride"]),
             testAction: .targets(["OpenPrideTests", "OpenPrideUITests"]),
             runAction: .runAction(executable: "OpenPride")
         ),

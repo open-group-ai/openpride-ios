@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// "Save an event from a link" (`/capture`, `/capture?url=…`, `/capture/r/<token>`).
 /// Guests get the server's guest-safe preview and a sign-in prompt. Members create a private capture
@@ -103,10 +104,17 @@ struct CaptureScreen: View {
                 .accessibilityLabel(L("capture.urlLabel"))
                 .accessibilityIdentifier("capture.url")
             AdaptiveRow(spacing: OP.S.s) {
-                Button { paste() } label: { Label(L("capture.paste"), systemImage: "doc.on.clipboard") }
-                    .buttonStyle(.opSecondary)
-                    .accessibilityHint(L("capture.paste.a11y"))
-                    .accessibilityIdentifier("capture.paste")
+                // System Paste control: the tap itself authorises the read, so iOS shows no "Allow Paste" prompt
+                // (a custom button's UIPasteboard read is prompted, and denied when the prompt cannot show).
+                PasteButton(supportedContentTypes: [.url, .plainText]) { providers in
+                    Task { @MainActor in applyPasted(await Self.pastedText(providers)) }
+                }
+                .labelStyle(.titleAndIcon)
+                .buttonBorderShape(.capsule)
+                .tint(OP.C.accent)
+                .frame(minHeight: OP.S.touch)
+                .accessibilityHint(L("capture.paste.a11y"))
+                .accessibilityIdentifier("capture.paste")
                 Button { linkFocused = false; Task { await model.runCheck(app.api) } } label: {
                     if model.busy && model.check == nil { ProgressView().tint(OP.C.onAccent).accessibilityLabel(L("capture.checking")) }
                     else { Text(L("capture.check")) }
@@ -198,16 +206,27 @@ struct CaptureScreen: View {
         .listRowBackground(Color.clear)
     }
 
-    private func paste() {
-        // Read only on this explicit tap. The system may ask the member to allow pasting.
-        let pb = UIPasteboard.general
-        let text = pb.url?.absoluteString ?? pb.string
+    private func applyPasted(_ text: String?) {
         if let link = CaptureFlow.sharedLink([text]) ?? text?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty {
             model.input = link
             pasteEmpty = false
         } else {
             pasteEmpty = true
         }
+    }
+
+    /// The pasted link (URL first) or text, from what the Paste control hands over.
+    private static func pastedText(_ providers: [NSItemProvider]) async -> String? {
+        for p in providers {
+            if p.canLoadObject(ofClass: URL.self), let url = await load(URL.self, from: p) { return url.absoluteString }
+            if p.canLoadObject(ofClass: String.self), let text = await load(String.self, from: p) { return text }
+        }
+        return nil
+    }
+
+    private static func load<T: _ObjectiveCBridgeable>(_ type: T.Type, from p: NSItemProvider) async -> T?
+    where T._ObjectiveCType: NSItemProviderReading {
+        await withCheckedContinuation { cont in _ = p.loadObject(ofClass: type) { value, _ in cont.resume(returning: value) } }
     }
 
     // MARK: Resume
