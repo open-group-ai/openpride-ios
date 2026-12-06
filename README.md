@@ -31,7 +31,7 @@ xcodebuild -scheme OpenPride -destination 'platform=iOS Simulator,name=iPhone 18
 - Debug uses `https://dev.openpride.run`; Release uses `https://openpride.run` (`OP_ENVIRONMENT`).
 - Strings live in `ios/App/Resources/Localizable.xcstrings` (pt-PT source, en, es).
 - `ios/scripts/archive.sh` makes a signed Release archive. It needs the App Store provisioning profile for `run.openpride.app`.
-- Deep links: `https://openpride.run/{events,groups,news,organizations,cities,places}/<slug>`, `/cities`, `/concierge`, `/concierge/workflows`, `/resources`, `/me/passport`, `/me/plans/<id>`, plan invites `/plan-invites/<token>` (and `/plans/join/<token>`, the path the API currently mints), and the `openpride://` equivalents.
+- Deep links: `https://openpride.run/{events,groups,news,organizations,cities,places}/<slug>`, `/cities`, `/concierge`, `/concierge/workflows`, `/resources`, `/me/passport`, `/me/plans/<id>`, plan invites `/plan-invites/<token>` (and `/plans/join/<token>`, the path the API currently mints), link capture `/capture?url=<https link>` (also `text`/`title`) and capture resume `/capture/r/<token>`, and the `openpride://` equivalents.
 - QA (Debug builds only, never production): `-OPInitialLink openpride://…` opens a screen; `-OPQASession <cookie>` signs the simulator into a dev test account. Never commit a session value.
 
 ## Status
@@ -47,3 +47,5 @@ OP-EVO-2026-12-05-01 adds:
 ### Navigation decision (spec §5)
 
 The five tabs stay. Moving News into an Explore tab would save one tab, but §5 asks for task-based evidence (completion, taps, confusion) before changing navigation, and none exists yet. The new features slot into existing places instead: Cities sits at the top of Discover (which is the "Explore" surface), Passport, Plans and workflow runs live in My Life, and the Concierge stays one tap away in every tab's toolbar and the iPad sidebar. Revisit after task-based testing: if most news reading starts from Home or Discover, fold News into Discover as a feed.
+
+OP-EVO-2026-12-07-01 adds **Save an event from a link** (Home card, My Life → Activity, and the Concierge when it suggests `save_link`): paste (the clipboard is read only on an explicit tap) or open `/capture?url=…`; the guest-safe preview shows the cleaned link and the tracking parameters removed; members then get one next action per state (verified event → add to plan; draft → review fields labelled "from the page / edited by you / unknown" → add; manual → fill in; confirmed → receipt and plan link). Stale revisions refresh and say so, and a confirm retry reuses its idempotency key. No Share Extension yet: the Release config signs manually with a single App Store profile for `run.openpride.app`, so an embedded `run.openpride.app.ShareExtension` needs its own profile before archives can be signed.

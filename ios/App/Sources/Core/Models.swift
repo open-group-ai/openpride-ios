@@ -455,6 +455,15 @@ struct ConciergeResponse: Decodable {
     let signedIn: Bool?
     /// Verified workflow matching the request (started only when the member taps it).
     let suggestedWorkflow: String?
+    /// Input for the suggested workflow, e.g. `{url, when?}` for `save_link`. Kept as loose JSON so an
+    /// unexpected shape never breaks the reply.
+    let suggestedInput: JSONValue?
+
+    /// The link to open in "Save an event from a link" when the concierge suggests `save_link`.
+    var suggestedCaptureURL: String? {
+        guard suggestedWorkflow == "save_link", let raw = suggestedInput?["url"]?.stringValue else { return nil }
+        return CaptureFlow.sharedLink([raw])
+    }
 }
 
 struct ReceiptResult: Decodable, Hashable {

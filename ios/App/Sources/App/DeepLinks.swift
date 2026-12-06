@@ -4,7 +4,8 @@ import Foundation
 /// `openpride://` scheme to in-app destinations, using the same paths as the website:
 /// `/events/:slug`, `/groups/:slug`, `/news/:id`, `/organizations/:slug`, `/concierge`,
 /// `/cities/:slug`, `/places/:slug`, `/me/passport`, `/passport/shared/:token`, `/me/plans/:id` and plan invite links
-/// (`/plan-invites/:token`, and `/plans/join/:token` as currently minted by the API).
+/// (`/plan-invites/:token`, and `/plans/join/:token` as currently minted by the API), and link capture:
+/// `/capture?url=…` (also `text`/`title`, as share targets send them) and `/capture/r/:token`.
 enum DeepLinks {
     static let hosts: Set<String> = ["openpride.run", "www.openpride.run", "dev.openpride.run"]
     static let scheme = "openpride"
@@ -29,6 +30,10 @@ enum DeepLinks {
         let valid = arg.map(isSafeSegment) ?? false
 
         switch head {
+        case "capture":
+            if arg == nil { return .route(.capture(sharedLink(url))) }
+            if arg?.lowercased() == "r", parts.count == 3, CaptureFlow.isResumeToken(parts[2]) { return .route(.captureResume(parts[2])) }
+            return nil
         case "concierge":
             if arg?.lowercased() == "workflows" { return .route(.workflows) }
             if arg?.lowercased() == "runs", parts.count > 2, isSafeSegment(parts[2]) { return .route(.workflowRun(parts[2])) }
@@ -63,6 +68,13 @@ enum DeepLinks {
         case "resources": return .route(.resources)
         default: return nil
         }
+    }
+
+    /// The link carried by `/capture?url=…` (or `text` / `title`), if it is a public https link.
+    static func sharedLink(_ url: URL) -> String? {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let value = { (name: String) in items.first { $0.name == name }?.value }
+        return CaptureFlow.sharedLink([value("url"), value("text"), value("title")])
     }
 
     /// Slugs and UUIDs only: letters, digits, `-` and `_`, at most 120 characters.

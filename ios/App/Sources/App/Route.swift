@@ -42,6 +42,8 @@ enum Route: Hashable {
     case workflowRun(String)      // id
     case follows
     case posterIntake
+    case capture(String?)         // shared link to preview (never saved without a tap)
+    case captureResume(String)    // account-bound resume token (never stored)
 }
 
 /// Where a URL should take the user.
@@ -60,6 +62,7 @@ enum DeepLink: Equatable {
             case .event, .organization, .organizations, .resources, .cities, .city, .place: return .discover
             case .group, .groups: return .community
             case .news: return .news
+            case .capture, .captureResume: return .home
             case .rsvps, .saved, .plans, .notifications, .profile, .privacy, .blocks, .passport, .passportShared, .plan, .planInvite, .workflows, .workflowRun, .follows, .posterIntake: return .myLife
             }
         }

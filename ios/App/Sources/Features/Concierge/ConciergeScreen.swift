@@ -180,6 +180,15 @@ private struct TurnView: View {
                 }
             }
 
+            if let link = r.suggestedCaptureURL {
+                NavigationLink(value: Route.capture(link)) {
+                    Label(L("capture.navTitle"), systemImage: "link.badge.plus").font(OP.F.subBold)
+                        .frame(minHeight: OP.S.touch, alignment: .leading)
+                }
+                .accessibilityHint(L("capture.concierge.hint"))
+                .accessibilityIdentifier("concierge.saveLink")
+            }
+
             if !r.missing.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: OP.S.xs) {

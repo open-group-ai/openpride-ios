@@ -10,6 +10,7 @@ struct HomeScreen: View {
             VStack(alignment: .leading, spacing: OP.S.l) {
                 header
                 ConciergeEntryCard()
+                CaptureEntryCard()
                 if app.isSignedIn { signedIn } else { signedOut }
             }
             .padding(OP.S.gutter)
@@ -178,5 +179,29 @@ struct ConciergeEntryCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("concierge.entry")
+    }
+}
+
+/// Entry to "Save an event from a link" (the web app links it from Home too).
+struct CaptureEntryCard: View {
+    var body: some View {
+        NavigationLink(value: Route.capture(nil)) {
+            HStack(alignment: .top, spacing: OP.S.m) {
+                Image(systemName: "link.badge.plus").font(.title3).foregroundStyle(OP.C.accent)
+                    .frame(width: 40, height: 40).background(OP.C.accentSoft, in: RoundedRectangle(cornerRadius: OP.R.sm))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: OP.S.xxs) {
+                    Text(L("capture.navTitle")).font(OP.F.headline).foregroundStyle(OP.C.ink).multilineTextAlignment(.leading)
+                    Text(L("capture.entryTrust")).font(OP.F.sub).foregroundStyle(OP.C.sub).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(OP.C.sub).accessibilityHidden(true)
+            }
+            .opCard()
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("capture.entry")
     }
 }
