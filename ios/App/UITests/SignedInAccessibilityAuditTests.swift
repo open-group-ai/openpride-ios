@@ -29,6 +29,8 @@ final class SignedInAccessibilityAuditTests: AccessibilityAuditCase {
 
     private var account: Account?
     private var accountDeleted = false
+    private var inviter: DevTeamInviter?
+    private var invitationAudited = false
 
     func testSignedInScreens() throws {
         let account = Account.synthetic()
@@ -41,6 +43,7 @@ final class SignedInAccessibilityAuditTests: AccessibilityAuditCase {
         }
 
         guard try signUp(account) else { return }
+        inviteFromSecondAccount(account)
         try auditWelcomeAndSkip()
 
         try auditMemberScreens(firstPass: true)
@@ -54,6 +57,66 @@ final class SignedInAccessibilityAuditTests: AccessibilityAuditCase {
         try assertCredentialsRejected(account)
     }
 
+
+    // MARK: Team invitation (second account, over the dev API)
+
+    /// A second synthetic account, created from the test process over the dev API, makes a labelled organisation
+    /// and invites the app's account before the app reaches My Life, so the invitation is real data. Its teardown
+    /// (revoke the invitation, delete the account) runs even when the test fails.
+    ///
+    /// Note: the dev API lists team invitations (`GET /api/v1/me/org-invites`) only for an account whose email is
+    /// verified, and a synthetic `.invalid` address cannot receive the verification email (there is deliberately
+    /// no test shortcut). The invitation still reaches the app as an `org.invited` notification, which is audited
+    /// in Notifications; the Team invitations section in My Life is audited whenever it is shown.
+    private func inviteFromSecondAccount(_ account: Account) {
+        let inviter = DevTeamInviter(stamp: Int(Date().timeIntervalSince1970))
+        self.inviter = inviter
+        print("A11Y-AUDIT synthetic inviter account: \(inviter.email)")
+        addTeardownBlock {
+            let problems = inviter.cleanUp()
+            print("A11Y-AUDIT inviter cleanup: deleted=\(inviter.deleted) org=\(inviter.orgId ?? "none") problems=\(problems)")
+            if inviter.signedUp && !inviter.deleted {
+                XCTFail("Synthetic inviter \(inviter.email) could not be deleted (\(problems)); delete it on the server")
+            }
+        }
+        do {
+            try inviter.signUpAndInvite(account.email)
+            print("A11Y-AUDIT inviter org \(inviter.orgId ?? "?") invited \(account.email)")
+        } catch {
+            XCTFail("Could not set up the team invitation over the dev API: \(error)")
+        }
+    }
+
+    /// Audits the Team invitations section with the invitation visible (light and dark through `audit`). On the
+    /// AX XL pass, after its audit, the invitation is accepted in the app.
+    private func auditTeamInvitation(firstPass: Bool) throws {
+        guard inviter?.orgId != nil else { return }
+        let invite = element("mylife.invite")
+        guard invite.waitForExistence(timeout: 5) else {
+            print("A11Y-AUDIT [My Life] Team invitations: not listed for this account (the dev API lists invitations "
+                  + "only for a verified email); the invitation is audited as a notification instead")
+            return
+        }
+        for _ in 0..<4 where !invite.isHittable { app.swipeUp() }
+        settle()
+        try audit("My Life (team invitation)")
+        invitationAudited = true
+        guard !firstPass else { return }
+        // Accept and Decline both name the organisation in their VoiceOver label; Accept comes first.
+        let accept = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", DevTeamInviter.orgName)).element(boundBy: 0)
+        tapReachably(accept)
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: invite)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 15), .completed, "Accepting the team invitation did not remove it")
+        settle()
+    }
+
+    /// The invitation's `org.invited` notification must be listed in Notifications (real data under audit).
+    private func assertInvitationNotification() {
+        guard inviter?.orgId != nil else { return }
+        let row = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", DevTeamInviter.orgName)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "The team invitation notification is not listed in Notifications")
+    }
 
     // MARK: Sign-up and welcome
 
@@ -110,9 +173,13 @@ final class SignedInAccessibilityAuditTests: AccessibilityAuditCase {
 
     /// Known open issue (OP-IOS-011): on the welcome sheet the audit reports one "Text clipped" finding for a
     /// node XCUITest cannot resolve (`element` is nil), at both text sizes and in both appearances. A diagnostic
-    /// run tied it to the City section (it disappears once that row scrolls away), but replacing the menu
-    /// picker with a wrapping navigation row did not clear it, so it is recorded as an expected failure
-    /// (scoped to that finding only) instead of being filtered. Every other finding on Welcome still fails.
+    /// run tied it to the City section (it disappears once that row scrolls away). Tried without effect so far:
+    /// replacing the menu picker with a wrapping navigation row; removing `.accessibilityElement(children: .combine)`
+    /// from that row; an inline navigation title instead of the large title (which is exactly bar-wide). The tree
+    /// captured at the finding (attached by `attachUnresolved`) shows no fixed-height or one-line text in the
+    /// section: header "Cidade" 40 pt, row 74 pt with two wrapping texts. Still untested: the row title repeats
+    /// the section header text ("Cidade"). It stays an expected failure scoped to that finding only (not
+    /// filtered); every other finding on Welcome still fails.
     private func auditWelcome() throws {
         let options = XCTExpectedFailure.Options()
         options.isStrict = false
@@ -126,15 +193,15 @@ final class SignedInAccessibilityAuditTests: AccessibilityAuditCase {
     // MARK: Member screens
 
     private func auditMemberScreens(firstPass: Bool) throws {
-        // My Life, signed in. The Team invitations section is shown only when there are invitations;
-        // a fresh account has none, so it is audited only if present.
+        // My Life, signed in. The Team invitations section is shown only when the API lists an invitation
+        // (see `inviteFromSecondAccount`); it is audited separately when present.
         openMyLifeRoot()
         waitForLoadingToFinish()
         if !largeText {
             assertReadingOrder(["mylife.name", "mylife.rsvps", "mylife.saved"], "My Life (signed in)")
         }
-        if !element("mylife.invite").exists { print("A11Y-AUDIT [My Life] Team invitations: none for this account (section hidden)") }
         try audit("My Life (signed in)")
+        try auditTeamInvitation(firstPass: firstPass)
 
         try followCityAndAudit(toggle: firstPass)
 
@@ -154,12 +221,13 @@ final class SignedInAccessibilityAuditTests: AccessibilityAuditCase {
         }
 
         try openFromMyLife("mylife.notifications", wait: nil)
+        assertInvitationNotification()
         try audit("Notifications")
 
         try openFromMyLife("mylife.posterIntake", wait: nil)
         try audit("Poster intake")
 
-        try openFromMyLife("mylife.profile", wait: nil)
+        try openProfileWhenStable()
         try audit("Profile")
 
         try openFromMyLife("mylife.privacyScreen", wait: "privacy.blocks")
@@ -319,6 +387,24 @@ final class SignedInAccessibilityAuditTests: AccessibilityAuditCase {
         settle()
         if let wait { XCTAssertTrue(element(wait).waitForExistence(timeout: 15), "\(wait) not found after opening \(identifier)") }
         waitForLoadingToFinish()
+    }
+
+    /// Opens Profile and waits for a stable state before the audit: the form fills its fields from the signed-in
+    /// user when it appears, so the audit waits until the display name is in its field and the screen has stopped
+    /// moving (push transition, large title, field heights). A diagnostic element-detection audit straight after
+    /// the tap, before that state, is logged (never failed) to tell whether the intermittent "Potentially
+    /// inaccessible text" (OP-IOS-011) comes from the transient first frames.
+    private func openProfileWhenStable() throws {
+        openMyLifeRoot()
+        tapReachably(element("mylife.profile"))
+        try diagnosticAudit("Profile (diagnostic, during push)", types: .elementDetection)
+        let name = element("profile.displayName")
+        XCTAssertTrue(name.waitForExistence(timeout: 15), "Profile display name field not found")
+        let filled = expectation(for: NSPredicate(format: "value == %@", Account.displayName), evaluatedWith: name)
+        XCTAssertEqual(XCTWaiter.wait(for: [filled], timeout: 15), .completed, "Profile did not fill the display name")
+        waitForLoadingToFinish()
+        waitForStableLayout()
+        try diagnosticAudit("Profile (diagnostic, stable)", types: .elementDetection)
     }
 
     /// Goes back to the root of the current tab with the navigation bar's back button.

@@ -20,6 +20,7 @@ struct ProfileEditorScreen: View {
             Form {
                 FormSection(L("profile.public")) {
                     TextField(L("auth.displayName"), text: $displayName, prompt: .opPrompt(L("auth.displayName")), axis: .vertical).lineLimit(1...4)
+                        .accessibilityIdentifier("profile.displayName")
                     Text(L("profile.displayNameNote")).font(OP.F.caption).foregroundStyle(OP.C.sub)
                 }
                 fieldSection("chosen_name", L("profile.chosenName")) { TextField(L("profile.chosenName"), text: $chosenName, prompt: .opPrompt(L("profile.chosenName")), axis: .vertical).lineLimit(1...4) }

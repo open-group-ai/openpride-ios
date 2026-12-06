@@ -117,6 +117,15 @@ final class DecodingTests: XCTestCase {
         XCTAssertEqual(Set(r.blocks.map(\.rowId)).count, 2, "the same person blocked and muted needs two distinct rows")
     }
 
+    func testNotificationsDecodeNumericIds() throws {
+        // Shape returned by GET /api/v1/me/notifications on dev: a numeric serial id.
+        let json = #"{"notifications":[{"id":30,"kind":"org.invited","payload":{"role":"editor","orgId":"o1","title":"Casa"},"read_at":null,"created_at":"2026-12-06T05:51:35.166Z"}]}"#
+        let r = try OPJSON.decoder().decode(NotificationsResponse.self, from: Data(json.utf8))
+        XCTAssertEqual(r.notifications.map(\.id), ["30"])
+        XCTAssertNil(r.notifications[0].readAt)
+        XCTAssertEqual(r.notifications[0].createdAt, "2026-12-06T05:51:35.166Z")
+    }
+
     @MainActor func testNewNotificationKindsUsePayload() throws {
         func n(_ kind: String, _ payload: String) throws -> AppNotification {
             try OPJSON.decoder().decode(AppNotification.self, from: Data(#"{"id":"n","kind":"\#(kind)","payload":\#(payload)}"#.utf8))

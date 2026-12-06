@@ -91,6 +91,54 @@ class AccessibilityAuditCase: XCTestCase {
         settle()
     }
 
+    /// Waits (up to 6 s) until two snapshots of the screen half a second apart have the same element frames and
+    /// labels, i.e. no transition, animation or late content change is still running.
+    func waitForStableLayout() {
+        func signature() -> [String] {
+            guard let root = try? app.snapshot() else { return [] }
+            var out: [String] = []
+            func walk(_ s: XCUIElementSnapshot) { out.append("\(s.elementType.rawValue)|\(s.label)|\(s.frame)"); s.children.forEach(walk) }
+            walk(root)
+            return out
+        }
+        var last = signature()
+        for _ in 0..<12 {
+            Thread.sleep(forTimeInterval: 0.5)
+            let now = signature()
+            if now == last { return }
+            last = now
+        }
+        print("A11Y-AUDIT layout still changing after 6 s")
+    }
+
+    /// An extra audit for investigation only: every finding is logged as DIAG and never fails the test. Findings
+    /// with no resolvable element get a screenshot taken at that moment and a dump of the accessibility tree.
+    func diagnosticAudit(_ context: String, types: XCUIAccessibilityAuditType) throws {
+        let app = self.app!
+        var dumped = false
+        try app.performAccessibilityAudit(for: types) { issue in
+            Self.log(context, "DIAG", issue)
+            if issue.element == nil, !dumped {
+                dumped = true
+                self.attachUnresolved(context, issue)
+            }
+            return true
+        }
+    }
+
+    /// Screenshot (taken while the audit is running) plus the accessibility tree, for a finding without element.
+    func attachUnresolved(_ context: String, _ issue: XCUIAccessibilityAuditIssue) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "\(context) unresolved: \(issue.compactDescription)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "\(context) tree at unresolved: \(issue.compactDescription)"
+        tree.lifetime = .keepAlways
+        add(tree)
+        print("A11Y-AUDIT [\(context)] TREE at unresolved \(issue.compactDescription):\n\(app.debugDescription)")
+    }
+
     func tapReachably(_ element: XCUIElement) {
         for _ in 0..<4 where !element.isHittable { app.swipeUp() }
         element.tap()
@@ -138,9 +186,15 @@ class AccessibilityAuditCase: XCTestCase {
         // failing). A contrast finding in the open is therefore checked again with a second,
         // contrast-only audit, and fails if it is reported again for the same element.
         let pending = PendingFindings()
+        var attached = false
         try app.performAccessibilityAudit(for: .all) { issue in
             var ignored = AuditFilter.isKnownFalsePositive(issue, in: app, largeText: largeText)
             var verdict = ignored ? "FILTERED" : "ISSUE"
+            if !ignored, issue.element == nil, issue.auditType != .contrast, !attached {
+                // No element to point at: keep what the screen showed and its tree at the moment of the finding.
+                attached = true
+                self.attachUnresolved(context, issue)
+            }
             if !ignored, issue.auditType == .contrast {
                 if let e = issue.element { pending.keys.insert(PendingFindings.key(e)) } else { pending.unresolved = true }
                 ignored = true
@@ -226,7 +280,7 @@ class AccessibilityAuditCase: XCTestCase {
         return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }
 
-    private static func log(_ context: String, _ verdict: String, _ issue: XCUIAccessibilityAuditIssue) {
+    static func log(_ context: String, _ verdict: String, _ issue: XCUIAccessibilityAuditIssue) {
         let e = issue.element
         print("A11Y-AUDIT [\(context)] \(verdict) type=\(issue.auditType.rawValue) "
               + "\"\(issue.compactDescription)\" element=\(e.map { "\($0.elementType.rawValue) id='\($0.identifier)' label='\($0.label)' frame=\($0.frame)" } ?? "nil") "

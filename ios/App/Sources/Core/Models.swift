@@ -337,6 +337,19 @@ struct AppNotification: Decodable, Hashable, Identifiable {
     let payload: JSONValue?
     let readAt: String?
     let createdAt: String?
+
+    private enum CodingKeys: String, CodingKey { case id, kind, payload, readAt, createdAt }
+
+    /// The API sends `id` as a number (a serial column); it is kept as a string here. A numeric id used to fail
+    /// the whole list, so Notifications showed an error as soon as the member had any notification.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        if let n = try? c.decode(Int.self, forKey: .id) { id = String(n) } else { id = try c.decode(String.self, forKey: .id) }
+        kind = try c.decode(String.self, forKey: .kind)
+        payload = try c.decodeIfPresent(JSONValue.self, forKey: .payload)
+        readAt = try c.decodeIfPresent(String.self, forKey: .readAt)
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt)
+    }
 }
 struct GroupActivity: Decodable, Hashable, Identifiable {
     let id: String
