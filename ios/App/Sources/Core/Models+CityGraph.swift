@@ -500,6 +500,8 @@ struct WorkflowRun: Decodable, Hashable, Identifiable, Sendable {
     let attempts: Int?
     let maxAttempts: Int?
     let confirmedAt: String?
+    /// Digest of the proposals awaiting confirmation; sent back on confirm (OP-EVO-2026-12-06-02 B3).
+    let confirmDigest: String?
     let createdAt: String?
     let updatedAt: String?
     let steps: [WorkflowStep]?
@@ -538,4 +540,6 @@ struct WorkflowStartBody: Encodable {
     let locale: String
     let idempotencyKey: String
 }
-struct WorkflowConfirmBody: Encodable { let steps: [Int]? }
+/// `digest` binds the confirmation to exactly the proposals shown (server `confirm_digest`); the server refuses a
+/// changed or expired offer. Omitted (nil) only for runs that carry no digest.
+struct WorkflowConfirmBody: Encodable { let steps: [Int]?; let digest: String? }

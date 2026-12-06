@@ -92,6 +92,15 @@ final class CityGraphDecodingTests: XCTestCase {
         XCTAssertEqual(r.steps?.filter { $0.requiresConfirmation == true }.count, 2)
         XCTAssertEqual(r.output?.findings?.field("city")?.field("launch_status")?.stringValue, "development")
         XCTAssertEqual(r.output?.findings?.field("places")?.arrayValue?.count, 1)
+        XCTAssertEqual(r.confirmDigest, "3f2a9c0d1e5b7a64c8d2f0e1b3a59d7c6e4f2a1b0c9d8e7f6a5b4c3d2e1f0a9b")
+    }
+
+    /// B3: the confirmation sends back the digest of exactly what was shown (camelCase body keys, sorted).
+    func testWorkflowConfirmBodyCarriesDigest() throws {
+        let body = try String(decoding: OPJSON.encoder().encode(WorkflowConfirmBody(steps: [3], digest: "abc")), as: UTF8.self)
+        XCTAssertEqual(body, #"{"digest":"abc","steps":[3]}"#)
+        let none = try String(decoding: OPJSON.encoder().encode(WorkflowConfirmBody(steps: nil, digest: nil)), as: UTF8.self)
+        XCTAssertEqual(none, "{}")
     }
 
     func testWorkflowReceiptVerifiesEachActionAndHidesSecrets() throws {
