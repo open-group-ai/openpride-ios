@@ -201,6 +201,8 @@ enum CaptureFlow {
     /// Unknown stays unknown: a field is "from the page" only when the server recorded page evidence for it.
     static func origin(of field: String, in capture: Capture) -> CaptureFieldOrigin {
         let evidence = (capture.evidence ?? []).filter { $0.field == field }
+        // Saving sends unknown fields as null, which the server records as a member edit: still unknown.
+        guard value(of: field, in: capture.fields) != nil else { return .unknown }
         if evidence.contains(where: { $0.source == "member" }) { return .member }
         if evidence.contains(where: { $0.source == "jsonld" || $0.source == "og" }), value(of: field, in: capture.fields) != nil { return .page }
         return value(of: field, in: capture.fields) == nil ? .unknown : .member
@@ -251,15 +253,7 @@ enum CaptureFlow {
 
     /// The first public https link in a shared payload (`url`, then `text`, then `title`), trimmed of
     /// trailing punctuation. The server re-validates and normalises it.
-    static func sharedLink(_ values: [String?]) -> String? {
-        for v in values {
-            guard let v, let r = v.range(of: #"https://[^\s<>"']+"#, options: [.regularExpression, .caseInsensitive]) else { continue }
-            var s = String(v[r])
-            while let last = s.last, ").,;!?".contains(last) { s.removeLast() }
-            if s.count > 8 && s.count <= 2048 { return s }
-        }
-        return nil
-    }
+    static func sharedLink(_ values: [String?]) -> String? { ShareCapture.link(from: values) }
 
     /// Resume tokens are opaque link tokens (`[A-Za-z0-9_-]{20,64}`, see `isLinkToken` on the server).
     static func isResumeToken(_ s: String) -> Bool {
@@ -291,4 +285,16 @@ enum CaptureFlow {
     static func draftString(from date: Date, timezone: String?) -> String {
         wallClockFormatter(timezone.flatMap(TimeZone.init(identifier:)) ?? .current).string(from: date)
     }
+}
+
+
+/// `POST /captures/:id/handoff`: a resume link (`<publicUrl>/capture/r/<token>`) and when it stops working.
+struct CaptureHandoff: Decodable, Equatable, Sendable {
+    let token: String
+    let url: String
+    let expiresAt: String
+
+    var link: URL? { URL(string: url) }
+    var expiry: Date? { OPJSON.date(expiresAt) }
+    func isExpired(now: Date = Date()) -> Bool { expiry.map { $0 <= now } ?? false }
 }

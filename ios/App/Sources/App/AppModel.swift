@@ -35,7 +35,7 @@ final class AppModel {
     var isSignedIn: Bool { user != nil }
 
     init(environment: AppEnvironment = .current(),
-         store: SecretStore = KeychainStore(),
+         store: SecretStore = SharedSession.appStore(),
          configuration: URLSessionConfiguration = APIClient.ephemeralConfiguration()) {
         self.environment = environment
         self.credentials = SessionCredentials(store: store)

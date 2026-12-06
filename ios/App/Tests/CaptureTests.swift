@@ -87,6 +87,11 @@ final class CaptureTests: XCTestCase {
         XCTAssertEqual(CaptureFlow.origin(of: "starts_at", in: c), .unknown)
         XCTAssertEqual(CaptureFlow.origin(of: "timezone", in: c), .unknown)
         XCTAssertEqual(CaptureFlow.fromPage(c), ["title"])
+        // A save sends unknown fields as null and the server logs that as a member edit: still "unknown".
+        let saved = try decode(captureJSON(evidence: #"[{"field":"title","source":"member","value":"QA"},{"field":"starts_at","source":"member","value":null}]"#,
+                                           draft: #"{"title":"QA","starts_at":null,"timezone":null,"venue":null,"notes":""}"#))
+        XCTAssertEqual(CaptureFlow.origin(of: "title", in: saved), .member)
+        XCTAssertEqual(CaptureFlow.origin(of: "starts_at", in: saved), .unknown)
     }
 
     func testMissingOrderAndConfirmEligibility() throws {
@@ -241,6 +246,100 @@ final class CaptureTests: XCTestCase {
         XCTAssertNil(CaptureFlow.sharedLink(["http://insecure.org/e"]))
         XCTAssertTrue(CaptureFlow.isResumeToken(token))
         XCTAssertFalse(CaptureFlow.isResumeToken("ção_ção_ção_ção_ção_ção"))
+    }
+
+    // MARK: Continue on another device
+
+    private var handoffJSON: String {
+        #"{"token":"\#(token)","url":"https://dev.openpride.run/capture/r/\#(token)","expires_at":"2026-12-06T10:30:00.000Z"}"#
+    }
+
+    func testDecodesHandoffLinkAndExpiry() throws {
+        let h = try OPJSON.decoder().decode(CaptureHandoff.self, from: Data(handoffJSON.utf8))
+        XCTAssertEqual(h.token, token)
+        XCTAssertEqual(h.link?.path, "/capture/r/\(token)")
+        XCTAssertEqual(h.expiry, Date(timeIntervalSince1970: 1_796_553_000))
+        XCTAssertFalse(h.isExpired(now: Date(timeIntervalSince1970: 1_796_552_999)))
+        XCTAssertTrue(h.isExpired(now: Date(timeIntervalSince1970: 1_796_553_000)))
+        // The link resolves back to the in-app resume route.
+        XCTAssertEqual(DeepLinks.resolve(h.link!), .route(.captureResume(token)))
+    }
+
+    @MainActor
+    func testHandoffCreatesLinkThenStopSharingRevokesIt() async throws {
+        let api = client()
+        MockURLProtocol.stub("/api/v1/captures/\(id)", json: #"{"capture":\#(captureJSON(state: "matched"))}"#)
+        let model = CaptureModel()
+        await model.open(id: id, api)
+        XCTAssertTrue(model.canHandOff)
+
+        MockURLProtocol.stub("/api/v1/captures/\(id)/handoff", json: handoffJSON)
+        await model.startHandoff(api)
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.handoff?.url, "https://dev.openpride.run/capture/r/\(token)")
+
+        MockURLProtocol.stub("/api/v1/captures/\(id)/handoff", status: 204, json: "")
+        await model.stopHandoff(api)
+        XCTAssertNil(model.error)
+        XCTAssertNil(model.handoff)
+
+        let calls = MockURLProtocol.recorded().filter { $0.url?.path.hasSuffix("/handoff") == true }
+        XCTAssertEqual(calls.map(\.httpMethod), ["POST", "DELETE"])
+        XCTAssertTrue(calls.allSatisfy { $0.value(forHTTPHeaderField: "X-CSRF-Token") == "csrf" }, "writes carry the CSRF token")
+        XCTAssertEqual(Self.body(of: calls[0]), "{}", "the handoff request carries no data (an empty JSON object)")
+    }
+
+    @MainActor
+    func testHandoffOnlyForMatchedOrDraftCaptures() async throws {
+        let api = client()
+        for (state, allowed) in [("matched", true), ("draft", true), ("manual", false), ("confirmed", false)] {
+            MockURLProtocol.reset()
+            MockURLProtocol.stub("/api/v1/captures/\(id)", json: #"{"capture":\#(captureJSON(state: state))}"#)
+            MockURLProtocol.stub("/api/v1/captures/\(id)/handoff", json: handoffJSON)
+            let model = CaptureModel()
+            await model.open(id: id, api)
+            XCTAssertEqual(model.canHandOff, allowed, state)
+            await model.startHandoff(api)
+            XCTAssertEqual(model.handoff != nil, allowed, state)
+            XCTAssertEqual(MockURLProtocol.recorded().contains { $0.url?.path.hasSuffix("/handoff") == true }, allowed, state)
+        }
+    }
+
+    @MainActor
+    func testHandoffIsClearedByConfirmAndAlreadyRevokedStopIsNotAnError() async throws {
+        let api = client()
+        MockURLProtocol.stub("/api/v1/captures/\(id)", json: #"{"capture":\#(captureJSON())}"#)
+        MockURLProtocol.stub("/api/v1/captures/\(id)/handoff", json: handoffJSON)
+        let model = CaptureModel(makeKey: { "k1" })
+        await model.open(id: id, api)
+        await model.startHandoff(api)
+        XCTAssertNotNil(model.handoff)
+
+        // Revoked elsewhere (or a newer link replaced it): DELETE answers 404; the link is gone either way.
+        MockURLProtocol.stub("/api/v1/captures/\(id)/handoff", status: 404, json: #"{"error":"not_found"}"#)
+        await model.stopHandoff(api)
+        XCTAssertNil(model.handoff)
+        XCTAssertNil(model.error)
+
+        MockURLProtocol.stub("/api/v1/captures/\(id)/handoff", json: handoffJSON)
+        await model.startHandoff(api)
+        MockURLProtocol.stub("/api/v1/captures/\(id)/confirm", status: 201, json: #"{"receipt":{"plan_id":"p1","item_id":"i1","kind":"note","confirmed_at":"2026-12-06T10:05:00.000Z"},"replayed":false}"#)
+        await model.confirm(target: .existing("p1"), newPlanTitle: "", defaultTitle: "Plan", api)
+        XCTAssertEqual(model.capture?.state, .confirmed)
+        XCTAssertNil(model.handoff, "confirming revokes the resume link server-side")
+        XCTAssertFalse(model.canHandOff)
+    }
+
+    @MainActor
+    func testHandoffFailureKeepsNoLinkAndShowsTheError() async throws {
+        let api = client()
+        MockURLProtocol.stub("/api/v1/captures/\(id)", json: #"{"capture":\#(captureJSON())}"#)
+        MockURLProtocol.stub("/api/v1/captures/\(id)/handoff", status: 410, json: #"{"error":"expired"}"#)
+        let model = CaptureModel()
+        await model.open(id: id, api)
+        await model.startHandoff(api)
+        XCTAssertNil(model.handoff)
+        XCTAssertEqual(model.error?.code, "expired")
     }
 
     private static func body(of req: URLRequest) -> String? {
