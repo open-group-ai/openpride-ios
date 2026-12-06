@@ -130,10 +130,10 @@ struct PrivacyScreen: View {
                 }
                 Section {
                     if let exportFile {
-                        ShareLink(item: exportFile) { Label(L("privacy.export.share"), systemImage: "square.and.arrow.up") }
+                        ShareLink(item: exportFile) { WrappingLabel(L("privacy.export.share"), systemImage: "square.and.arrow.up") }
                     } else {
                         Button { Task { await export() } } label: {
-                            HStack { Label(L("privacy.export"), systemImage: "arrow.down.doc"); if exporting { Spacer(); ProgressView() } }
+                            HStack { WrappingLabel(L("privacy.export"), systemImage: "arrow.down.doc"); if exporting { Spacer(); ProgressView() } }
                         }
                         .disabled(exporting)
                     }
@@ -198,5 +198,21 @@ struct PrivacyScreen: View {
         guard deleteText == "DELETE" else { return }
         deleting = true; error = nil; defer { deleting = false }
         do { try await app.deleteAccount() } catch { self.error = error.asAPIError }
+    }
+}
+
+
+/// An icon and title that wraps onto as many lines as it needs at accessibility text sizes.
+/// A plain `Label` in a form row was reported as clipped text at AX XL.
+private struct WrappingLabel: View {
+    let title: String
+    let systemImage: String
+    init(_ title: String, systemImage: String) { self.title = title; self.systemImage = systemImage }
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: OP.S.s) {
+            Image(systemName: systemImage).accessibilityHidden(true)
+            Text(title).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: OP.S.touch, alignment: .leading)
     }
 }

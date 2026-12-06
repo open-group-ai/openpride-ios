@@ -171,23 +171,11 @@ final class SignedInAccessibilityAuditTests: AccessibilityAuditCase {
         settle()
     }
 
-    /// Known open issue (OP-IOS-011): on the welcome sheet the audit reports one "Text clipped" finding for a
-    /// node XCUITest cannot resolve (`element` is nil), at both text sizes and in both appearances. A diagnostic
-    /// run tied it to the City section (it disappears once that row scrolls away). Tried without effect so far:
-    /// replacing the menu picker with a wrapping navigation row; removing `.accessibilityElement(children: .combine)`
-    /// from that row; an inline navigation title instead of the large title (which is exactly bar-wide). The tree
-    /// captured at the finding (attached by `attachUnresolved`) shows no fixed-height or one-line text in the
-    /// section: header "Cidade" 40 pt, row 74 pt with two wrapping texts. Still untested: the row title repeats
-    /// the section header text ("Cidade"). It stays an expected failure scoped to that finding only (not
-    /// filtered); every other finding on Welcome still fails.
+    /// Audits the welcome sheet strictly. The earlier unlocated "Text clipped" finding in the City section went
+    /// away (2026-12-06) once the City row stopped repeating the section header text and showed only the chosen
+    /// city, and the privacy note became a wrapping text with a hidden icon instead of a `Label`.
     private func auditWelcome() throws {
-        let options = XCTExpectedFailure.Options()
-        options.isStrict = false
-        options.issueMatcher = { $0.compactDescription == "Text clipped" }
-        try XCTExpectFailure("Welcome: unresolved Text clipped finding in the City section (element nil); see OP-IOS-011 report",
-                             options: options) {
-            try audit("Welcome")
-        }
+        try audit("Welcome")
     }
 
     // MARK: Member screens

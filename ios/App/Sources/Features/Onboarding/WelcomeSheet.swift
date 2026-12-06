@@ -21,7 +21,11 @@ struct WelcomeSheet: View {
                     VStack(alignment: .leading, spacing: OP.S.s) {
                         PrideBar()
                         Text(L("welcome.sub")).font(OP.F.body)
-                        Label(L("welcome.privacy"), systemImage: "lock.shield").font(OP.F.sub).foregroundStyle(OP.C.sub)
+                        HStack(alignment: .firstTextBaseline, spacing: OP.S.xs) {
+                            Image(systemName: "lock.shield").accessibilityHidden(true)
+                            Text(L("welcome.privacy")).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .font(OP.F.sub).foregroundStyle(OP.C.sub)
                     }
                     .padding(.vertical, OP.S.xs)
                 }
@@ -37,12 +41,12 @@ struct WelcomeSheet: View {
                         NavigationLink {
                             CityChoiceList(cities: list, selection: $city)
                         } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(L("welcome.city")).font(OP.F.body)
-                                Text(list.first { $0.slug == city }?.name ?? L("welcome.cityAny"))
-                                    .font(OP.F.sub).foregroundStyle(OP.C.sub)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: OP.S.touch, alignment: .leading)
+                            // The section header already says "City"; the row shows only the choice, so the
+                            // header text is not repeated inside the row.
+                            Text(list.first { $0.slug == city }?.name ?? L("welcome.cityAny"))
+                                .font(OP.F.body)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, minHeight: OP.S.touch, alignment: .leading)
                         }
                         .accessibilityElement(children: .combine)
                     case .failed:

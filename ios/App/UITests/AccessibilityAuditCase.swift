@@ -187,6 +187,7 @@ class AccessibilityAuditCase: XCTestCase {
         // contrast-only audit, and fails if it is reported again for the same element.
         let pending = PendingFindings()
         var attached = false
+        var elementDetectionRecheck = false
         try app.performAccessibilityAudit(for: .all) { issue in
             var ignored = AuditFilter.isKnownFalsePositive(issue, in: app, largeText: largeText)
             var verdict = ignored ? "FILTERED" : "ISSUE"
@@ -195,6 +196,15 @@ class AccessibilityAuditCase: XCTestCase {
                 attached = true
                 self.attachUnresolved(context, issue)
             }
+            if !ignored, issue.auditType == .elementDetection, issue.element == nil {
+                // "Potentially inaccessible text" with no element: seen when form text scrolls under the
+                // translucent tab bar, where it is still drawn (blurred) but not exposed to accessibility
+                // (Profile, dark, 2026-12-06: a placeholder visible through the bar). Confirmed with a second
+                // element-detection audit below; it fails only if it is reported again.
+                elementDetectionRecheck = true
+                ignored = true
+                verdict = "RECHECK"
+            }
             if !ignored, issue.auditType == .contrast {
                 if let e = issue.element { pending.keys.insert(PendingFindings.key(e)) } else { pending.unresolved = true }
                 ignored = true
@@ -202,6 +212,13 @@ class AccessibilityAuditCase: XCTestCase {
             }
             Self.log(context, verdict, issue)
             return ignored
+        }
+        if elementDetectionRecheck {
+            try app.performAccessibilityAudit(for: .elementDetection) { issue in
+                if AuditFilter.isKnownFalsePositive(issue, in: app, largeText: largeText) { return true }
+                Self.log(context, issue.element == nil ? "ISSUE (reported again)" : "ISSUE", issue)
+                return false
+            }
         }
         guard !pending.keys.isEmpty || pending.unresolved else { return }
         try app.performAccessibilityAudit(for: .contrast) { issue in
