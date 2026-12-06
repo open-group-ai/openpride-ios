@@ -4,6 +4,10 @@ struct MyLifeScreen: View {
     @Environment(AppModel.self) private var app
     @State private var confirmSignOut = false
     @State private var safari: IdentifiableURL?
+    @State private var invites: [OrgInvite] = []
+    @State private var inviteBusy: String?
+    @State private var inviteError: APIError?
+    @State private var info: String?
 
     var body: some View {
         List {
@@ -16,6 +20,12 @@ struct MyLifeScreen: View {
                         PrideBar(height: 3).padding(.top, OP.S.xs)
                     }
                     .padding(.vertical, OP.S.xs)
+                }
+                if !invites.isEmpty {
+                    Section(L("org.invites.title")) {
+                        ForEach(invites) { inv in inviteRow(inv) }
+                        if let inviteError { InlineError(error: inviteError) }
+                    }
                 }
                 Section(L("mylife.activity")) {
                     row(.rsvps, L("mylife.rsvps"), "checkmark.circle")
@@ -60,11 +70,55 @@ struct MyLifeScreen: View {
         }
         .opReadableListWidth()
         .navigationTitle(L("tab.myLife"))
-        .task(id: app.sessionEpoch) { await app.refreshUser() }
-        .refreshable { await app.refreshUser() }
+        .task(id: app.sessionEpoch) { await refresh() }
+        .refreshable { await refresh() }
         .safariSheet($safari)
+        .alert(info ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } })) { Button(L("common.ok"), role: .cancel) {} }
         .confirmationDialog(L("auth.signOut.confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button(L("auth.signOut"), role: .destructive) { Task { await app.signOut() } }
+        }
+    }
+
+    private func inviteRow(_ inv: OrgInvite) -> some View {
+        VStack(alignment: .leading, spacing: OP.S.s) {
+            Text(Lf("org.invites.line %@ %@ %@", inv.invitedBy?.nilIfEmpty ?? L("org.invites.someone"), inv.orgName, OrgInvite.roleLabel(inv.role)))
+                .font(OP.F.body)
+            HStack(spacing: OP.S.s) {
+                Button { Task { await respond(inv, accept: true) } } label: {
+                    if inviteBusy == inv.id { ProgressView().tint(OP.C.onAccent) } else { Text(L("org.invites.accept")) }
+                }
+                .buttonStyle(.opPrimary)
+                .accessibilityLabel(Lf("org.invites.accept.a11y %@", inv.orgName))
+                Button(L("org.invites.decline")) { Task { await respond(inv, accept: false) } }
+                    .buttonStyle(.opSecondary)
+                    .accessibilityLabel(Lf("org.invites.decline.a11y %@", inv.orgName))
+            }
+            .disabled(inviteBusy != nil)
+        }
+        .padding(.vertical, OP.S.xs)
+        .accessibilityIdentifier("mylife.invite")
+    }
+
+    private func refresh() async {
+        await app.refreshUser()
+        guard app.isSignedIn else { invites = []; return }
+        do { invites = try await app.api.orgInvites() }
+        catch is CancellationError {}
+        catch { invites = [] } // The section is optional; a failed load leaves the screen usable.
+    }
+
+    private func respond(_ inv: OrgInvite, accept: Bool) async {
+        inviteBusy = inv.id; inviteError = nil
+        defer { inviteBusy = nil }
+        do {
+            _ = try await app.api.respondToOrgInvite(inv.id, accept: accept)
+            invites.removeAll { $0.id == inv.id }
+            info = accept ? L("org.invites.joined") : L("org.invites.declined")
+            if accept { await app.refreshUser() }
+        } catch {
+            inviteError = error.asAPIError
+            // Expired or already-answered invitations are gone on the server too.
+            if error.asAPIError == .notFound { invites.removeAll { $0.id == inv.id } }
         }
     }
 
@@ -248,6 +302,14 @@ struct NotificationsScreen: View {
     }
 
     static func text(_ n: AppNotification) -> String {
+        let p = { (k: String) in n.payload?[k]?.stringValue ?? "" }
+        switch n.kind {
+        case "volunteer.message": return Lf("notif.volunteer.message %@ %@", p("title"), p("body"))
+        case "volunteer.shift_changed": return Lf("notif.volunteer.shift_changed %@", p("title"))
+        case "org.invited": return Lf("notif.org.invited %@ %@", p("title"), OrgInvite.roleLabel(p("role")))
+        case "org.invite_accepted": return Lf("notif.org.invite_accepted %@ %@", p("from"), OrgInvite.roleLabel(p("role")))
+        default: break
+        }
         let detail = n.payload?["title"]?.stringValue ?? n.payload?["group"]?.stringValue ?? ""
         let key = "notif.\(n.kind)"
         let base = L(key)

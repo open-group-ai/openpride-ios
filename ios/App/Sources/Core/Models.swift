@@ -121,11 +121,22 @@ struct Event: Codable, Hashable, Sendable, Identifiable {
     let hasPrivateAddress: Bool?
     // Member lists
     let rsvp: String?
+    // Volunteering and listing provenance (detail)
+    let volunteerShiftCap: Int?
+    let staleUnlisted: Bool?
+    let alsoListedBy: [EventListingSource]?
 
     var startDate: Date? { OPJSON.date(startsAt) }
     var endDate: Date? { OPJSON.date(endsAt) }
     var isExternal: Bool { (sourceKind ?? "organizer") != "organizer" }
     var isCancelled: Bool { status == "cancelled" }
+}
+
+/// Another source that lists the same event (`also_listed_by`).
+struct EventListingSource: Codable, Hashable, Sendable {
+    let name: String
+    let url: String?
+    let lastSeenAt: String?
 }
 
 struct EventViewer: Decodable, Hashable {
@@ -144,6 +155,9 @@ struct VolunteerRole: Decodable, Hashable, Identifiable {
     let filled: Int?
     let mine: Bool?
 }
+
+/// POST /api/v1/volunteer-roles/:id/signup → `{"signedUp": bool}`.
+struct VolunteerSignupResponse: Decodable { let signedUp: Bool }
 
 struct EventsResponse: Decodable { let events: [Event] }
 struct EventDetailResponse: Decodable {
@@ -355,6 +369,34 @@ struct Plan: Decodable, Hashable, Identifiable {
     let members: [PlanMember]?
 }
 struct PlansResponse: Decodable { let plans: [Plan] }
+
+/// Pending invitation to join an organisation's team (GET /api/v1/me/org-invites).
+struct OrgInvite: Decodable, Hashable, Identifiable {
+    let id: String
+    let role: String
+    let createdAt: String?
+    let expiresAt: String?
+    let orgId: String?
+    let orgName: String
+    let orgSlug: String?
+    let invitedBy: String?
+}
+extension OrgInvite {
+    /// `admin` | `editor` | `volunteer_lead`.
+    static func roleLabel(_ role: String) -> String { Lk("org.role", role) }
+}
+struct OrgInvitesResponse: Decodable { let invites: [OrgInvite] }
+struct OrgInviteActionResponse: Decodable { let ok: Bool?; let orgId: String? }
+
+/// One blocked or muted person. The same person can appear once per kind.
+struct BlockEntry: Decodable, Hashable, Identifiable {
+    let id: String
+    let kind: String
+    let displayName: String?
+    /// Unique per row (a person can be both blocked and muted).
+    var rowId: String { "\(kind)-\(id)" }
+}
+struct BlocksResponse: Decodable { let blocks: [BlockEntry] }
 struct NotificationsResponse: Decodable { let notifications: [AppNotification] }
 struct SavedResponse: Decodable {
     let events: [Event]

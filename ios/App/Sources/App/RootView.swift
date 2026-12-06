@@ -110,6 +110,7 @@ struct RouteView: View {
         case .notifications: NotificationsScreen()
         case .profile: ProfileEditorScreen()
         case .privacy: PrivacyScreen()
+        case .blocks: BlocksScreen()
         case .cities: CitiesScreen()
         case .city(let slug): CityHubScreen(slug: slug)
         case .place(let slug): PlaceDetailScreen(slug: slug)

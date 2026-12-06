@@ -84,4 +84,41 @@ final class APIClientTests: XCTestCase {
         let sent = try XCTUnwrap(MockURLProtocol.recorded().last)
         XCTAssertEqual(sent.value(forHTTPHeaderField: "Origin"), "https://dev.openpride.run")
     }
+
+    @MainActor func testVolunteerSignupBodiesAndErrorCodes() async throws {
+        let body = { (leave: Bool) in String(data: try OPJSON.encoder().encode(VolunteerSignupBody(leave: leave ? true : nil)), encoding: .utf8) }
+        XCTAssertEqual(try body(false), "{}")
+        XCTAssertEqual(try body(true), #"{"leave":true}"#)
+
+        let creds = SessionCredentials(store: MemorySecretStore())
+        creds.saveCookie(name: "__Host-op_session", value: "s")
+        creds.saveCSRF("tok")
+        let c = APIClient(environment: .dev, credentials: creds, configuration: MockURLProtocol.configuration())
+        MockURLProtocol.reset()
+        MockURLProtocol.stub("/api/v1/volunteer-roles/r1/signup", json: #"{"signedUp":true}"#)
+        let signedUp = try await c.volunteerSignup(roleId: "r1", leave: false)
+        XCTAssertTrue(signedUp)
+        let sent = try XCTUnwrap(MockURLProtocol.recorded().last)
+        XCTAssertEqual(sent.httpMethod, "POST")
+        XCTAssertEqual(sent.value(forHTTPHeaderField: "X-CSRF-Token"), "tok")
+
+        for (status, code) in [(409, "overlap"), (409, "shift_cap"), (409, "closed"), (409, "full"), (400, "full"), (403, "closed")] {
+            MockURLProtocol.reset()
+            MockURLProtocol.stub("/api/v1/volunteer-roles/r1/signup", status: status, json: #"{"error":"\#(code)"}"#)
+            do {
+                _ = try await c.volunteerSignup(roleId: "r1", leave: false)
+                XCTFail("expected \(code)")
+            } catch let e as APIError {
+                XCTAssertEqual(e.code, code)
+                XCTAssertEqual(InlineError.text(e), L("error.\(code)"))
+                XCTAssertNotEqual(InlineError.text(e), "error.\(code)", "missing localized string for \(code)")
+            }
+        }
+    }
+
+    func testRemoveBlockSendsKindQuery() throws {
+        let req = try client(cookie: "s", csrf: "t").makeRequest(.delete, "/api/v1/me/blocks/u1", query: ["kind": "mute"])
+        XCTAssertEqual(req.url?.absoluteString, "https://dev.openpride.run/api/v1/me/blocks/u1?kind=mute")
+        XCTAssertEqual(req.httpMethod, "DELETE")
+    }
 }

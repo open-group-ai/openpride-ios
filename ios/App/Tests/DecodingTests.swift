@@ -64,4 +64,71 @@ final class DecodingTests: XCTestCase {
         let s = String(data: try OPJSON.encoder().encode(p), encoding: .utf8)!
         XCTAssertEqual(s, #"{"displayName":"Ana","visibility":{"chosen_name":"private"}}"#)
     }
+
+    @MainActor func testEventDetailDecodesVolunteerCapStaleAndAlsoListedBy() throws {
+        let json = #"""
+        {"event":{"id":"e1","slug":"arraial","title":"Arraial","status":"published","source_kind":"organizer",
+          "volunteer_shift_cap":2,"stale_unlisted":true,
+          "also_listed_by":[{"name":"Agenda LX","url":"https://agendalx.pt/e/1","last_seen_at":"2027-06-01T10:00:00.000Z"},
+                            {"name":"Flyer","url":null,"last_seen_at":null}]},
+         "viewer":{"rsvp":null,"is_organizer":false,"saved":false},"waitlist":0,
+         "volunteerRoles":[{"id":"r1","title":"Bar","description":null,"shift_start":"2027-06-12T18:00:00.000Z",
+           "shift_end":"2027-06-12T22:00:00.000Z","slots":4,"filled":4,"mine":true}]}
+        """#
+        let d = try OPJSON.decoder().decode(EventDetailResponse.self, from: Data(json.utf8))
+        XCTAssertEqual(d.event.volunteerShiftCap, 2)
+        XCTAssertEqual(d.event.staleUnlisted, true)
+        XCTAssertEqual(d.event.alsoListedBy?.count, 2)
+        XCTAssertEqual(d.event.alsoListedBy?[0].url, "https://agendalx.pt/e/1")
+        XCTAssertNotNil(d.event.alsoListedBy?[0].lastSeenAt)
+        XCTAssertNil(d.event.alsoListedBy?[1].url)
+        XCTAssertEqual(d.volunteerRoles?.first?.mine, true)
+        XCTAssertEqual(EventDetailScreen.volunteerNote(d.event), Lf("event.volunteerCap %lld", 2))
+
+        let plain = try OPJSON.decoder().decode(EventsResponse.self, from: fixture("events")).events[0]
+        XCTAssertNil(plain.volunteerShiftCap)
+        XCTAssertNil(plain.staleUnlisted)
+        XCTAssertNil(plain.alsoListedBy)
+        XCTAssertEqual(EventDetailScreen.volunteerNote(plain), L("event.volunteerNoOverlap"))
+    }
+
+    func testOrgInvitesDecode() throws {
+        let json = #"""
+        {"invites":[{"id":"i1","role":"volunteer_lead","created_at":"2027-05-01T10:00:00.000Z","expires_at":"2027-05-15T10:00:00.000Z",
+          "org_id":"o1","org_name":"Casa Arco-Íris","org_slug":"casa-arco-iris","invited_by":"Rita"}]}
+        """#
+        let r = try OPJSON.decoder().decode(OrgInvitesResponse.self, from: Data(json.utf8))
+        let inv = try XCTUnwrap(r.invites.first)
+        XCTAssertEqual(inv.role, "volunteer_lead")
+        XCTAssertEqual(inv.orgName, "Casa Arco-Íris")
+        XCTAssertEqual(inv.orgSlug, "casa-arco-iris")
+        XCTAssertEqual(inv.invitedBy, "Rita")
+        XCTAssertNotNil(OPJSON.date(inv.expiresAt))
+        XCTAssertEqual(OrgInvite.roleLabel("volunteer_lead"), L("org.role.volunteer_lead"))
+        let action = try OPJSON.decoder().decode(OrgInviteActionResponse.self, from: Data(#"{"ok":true,"orgId":"o1"}"#.utf8))
+        XCTAssertEqual(action.orgId, "o1")
+    }
+
+    func testBlocksDecodeOneRowPerKind() throws {
+        let json = #"{"blocks":[{"id":"u1","kind":"block","display_name":"Sam"},{"id":"u1","kind":"mute","display_name":"Sam"}]}"#
+        let r = try OPJSON.decoder().decode(BlocksResponse.self, from: Data(json.utf8))
+        XCTAssertEqual(r.blocks.map(\.kind), ["block", "mute"])
+        XCTAssertEqual(r.blocks[0].displayName, "Sam")
+        XCTAssertEqual(Set(r.blocks.map(\.rowId)).count, 2, "the same person blocked and muted needs two distinct rows")
+    }
+
+    @MainActor func testNewNotificationKindsUsePayload() throws {
+        func n(_ kind: String, _ payload: String) throws -> AppNotification {
+            try OPJSON.decoder().decode(AppNotification.self, from: Data(#"{"id":"n","kind":"\#(kind)","payload":\#(payload)}"#.utf8))
+        }
+        XCTAssertEqual(NotificationsScreen.text(try n("volunteer.message", #"{"title":"Arraial","body":"Chega às 17h"}"#)),
+                       Lf("notif.volunteer.message %@ %@", "Arraial", "Chega às 17h"))
+        XCTAssertEqual(NotificationsScreen.text(try n("volunteer.shift_changed", #"{"title":"Arraial"}"#)),
+                       Lf("notif.volunteer.shift_changed %@", "Arraial"))
+        XCTAssertEqual(NotificationsScreen.text(try n("org.invited", #"{"title":"Casa","role":"editor"}"#)),
+                       Lf("notif.org.invited %@ %@", "Casa", L("org.role.editor")))
+        XCTAssertEqual(NotificationsScreen.text(try n("org.invite_accepted", #"{"from":"Rita","role":"admin"}"#)),
+                       Lf("notif.org.invite_accepted %@ %@", "Rita", L("org.role.admin")))
+        XCTAssertTrue(NotificationsScreen.text(try n("org.invited", #"{"title":"Casa","role":"editor"}"#)).contains("Casa"))
+    }
 }

@@ -118,6 +118,13 @@ struct PrivacyScreen: View {
                     }
                 }
                 Section {
+                    NavigationLink(value: Route.blocks) {
+                        Label(L("blocks.title"), systemImage: "hand.raised")
+                    }
+                    .frame(minHeight: OP.S.touch)
+                    .accessibilityIdentifier("privacy.blocks")
+                }
+                Section {
                     if let exportFile {
                         ShareLink(item: exportFile) { Label(L("privacy.export.share"), systemImage: "square.and.arrow.up") }
                     } else {

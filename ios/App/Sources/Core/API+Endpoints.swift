@@ -30,6 +30,9 @@ struct BlockBody: Encodable { let kind: String }
 struct DeleteBody: Encodable { let confirm: String }
 struct ConciergeBody: Encodable { let message: String; let runId: String?; let locale: String?; let city: String? }
 struct ConfirmBody: Encodable { let actions: [Int] }
+/// `{}` signs up; `{"leave":true}` leaves (nil is omitted from the body).
+struct VolunteerSignupBody: Encodable { let leave: Bool? }
+struct InviteActionBody: Encodable { let action: String }
 
 /// PATCH /api/v1/me. Only non-nil fields are sent; an empty string clears a text field.
 struct ProfilePatch: Encodable {
@@ -71,6 +74,10 @@ extension APIClient {
     func setSaved(kind: String, id: String, saved: Bool) async throws -> Bool {
         try await send(saved ? .put : .delete, "/api/v1/me/saved/\(kind)/\(id)", as: SavedFlag.self).saved
     }
+    /// Signs up for (or leaves) a volunteer shift. Errors carry `overlap`, `shift_cap`, `closed`, `full`, `not_found` or `email_unverified`.
+    func volunteerSignup(roleId: String, leave: Bool) async throws -> Bool {
+        try await send(.post, "/api/v1/volunteer-roles/\(roleId)/signup", body: VolunteerSignupBody(leave: leave ? true : nil), as: VolunteerSignupResponse.self).signedUp
+    }
     func calendarURL(eventId: String) -> URL { environment.baseURL.appendingPathComponent("api/v1/events/\(eventId)/calendar.ics") }
     func organizations(q: String = "") async throws -> [Organization] {
         try await send(.get, "/api/v1/organizations", query: ["q": q], as: OrganizationsResponse.self).organizations
@@ -97,6 +104,13 @@ extension APIClient {
     func react(postId: String) async throws -> Bool { try await send(.post, "/api/v1/posts/\(postId)/react", as: ReactResponse.self).reacted }
     func vote(postId: String, option: Int) async throws { try await sendIgnoringBody(.post, "/api/v1/posts/\(postId)/vote", body: VoteBody(option: option)) }
     func block(userId: String) async throws { try await sendIgnoringBody(.put, "/api/v1/me/blocks/\(userId)", body: BlockBody(kind: "block")) }
+    func blocks() async throws -> [BlockEntry] { try await send(.get, "/api/v1/me/blocks", as: BlocksResponse.self).blocks }
+    /// Removes only the given kind (`block` or `mute`) for that person.
+    func removeBlock(userId: String, kind: String) async throws {
+        let req = try makeRequest(.delete, "/api/v1/me/blocks/\(userId)", query: ["kind": kind])
+        let (data, http) = try await rawData(req)
+        try Self.check(http, data)
+    }
     func report(kind: String, id: String, reason: String, details: String) async throws {
         _ = try await send(.post, "/api/v1/reports", body: ReportBody(targetKind: kind, targetId: id, reason: reason, details: details), as: ReportResponse.self)
     }
@@ -111,6 +125,10 @@ extension APIClient {
     func calendar() async throws -> [Event] { try await send(.get, "/api/v1/me/calendar", as: CalendarResponse.self).events }
     func plans() async throws -> [Plan] { try await send(.get, "/api/v1/me/plans", as: PlansResponse.self).plans }
     func notifications() async throws -> [AppNotification] { try await send(.get, "/api/v1/me/notifications", as: NotificationsResponse.self).notifications }
+    func orgInvites() async throws -> [OrgInvite] { try await send(.get, "/api/v1/me/org-invites", as: OrgInvitesResponse.self).invites }
+    func respondToOrgInvite(_ id: String, accept: Bool) async throws -> OrgInviteActionResponse {
+        try await send(.post, "/api/v1/me/org-invites/\(id)", body: InviteActionBody(action: accept ? "accept" : "decline"))
+    }
     func markNotificationsRead() async throws { try await sendIgnoringBody(.post, "/api/v1/me/notifications/read") }
     /// GDPR export as raw JSON bytes (kept in memory / a temp file that is deleted on sign-out).
     func exportData() async throws -> Data {

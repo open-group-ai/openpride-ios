@@ -14,6 +14,9 @@ struct EventDetailScreen: View {
     @State private var safari: IdentifiableURL?
     @State private var showAddToPlan = false
     @State private var calendarOutcome: CalendarWriter.Outcome?
+    /// Volunteer role with a signup/leave request in flight.
+    @State private var volunteerBusy: String?
+    @State private var volunteerError: APIError?
 
     var body: some View {
         ScrollView {
@@ -59,6 +62,12 @@ struct EventDetailScreen: View {
             if e.isCancelled, let r = e.cancelReason, !r.isEmpty {
                 Text(r).font(OP.F.sub).foregroundStyle(OP.C.red)
             }
+            if e.staleUnlisted == true {
+                Label(L("event.staleUnlisted"), systemImage: "clock.badge.exclamationmark")
+                    .font(OP.F.sub).foregroundStyle(OP.C.amber)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("event.staleUnlisted")
+            }
 
             VStack(alignment: .leading, spacing: OP.S.s) {
                 info("calendar", dateRange(e))
@@ -88,6 +97,8 @@ struct EventDetailScreen: View {
                 }.buttonStyle(.plain)
             }
 
+            if let sources = e.alsoListedBy, !sources.isEmpty { alsoListedBy(sources) }
+
             actions(d)
 
             if let s = e.summary, !s.isEmpty { Text(s).font(OP.F.bodyBold) }
@@ -95,13 +106,9 @@ struct EventDetailScreen: View {
 
             if let roles = d.volunteerRoles, !roles.isEmpty {
                 SectionHeader(title: L("event.volunteer"))
-                ForEach(roles) { r in
-                    VStack(alignment: .leading, spacing: OP.S.xxs) {
-                        Text(r.title).font(OP.F.headline)
-                        if let desc = r.description, !desc.isEmpty { Text(desc).font(OP.F.sub).foregroundStyle(OP.C.sub) }
-                        Text(Lf("event.volunteer.slots %lld %lld", r.filled ?? 0, r.slots ?? 0)).font(OP.F.caption).foregroundStyle(OP.C.sub)
-                    }.opCard()
-                }
+                Text(Self.volunteerNote(e)).font(OP.F.sub).foregroundStyle(OP.C.sub)
+                if let volunteerError { InlineError(error: volunteerError) }
+                ForEach(roles) { r in volunteerRole(r, event: e) }
             }
 
             Button { showReport = true } label: {
@@ -109,6 +116,71 @@ struct EventDetailScreen: View {
             }
             .foregroundStyle(OP.C.sub)
         }
+    }
+
+    /// Cap note when the event limits shifts per member, otherwise the no-overlap rule.
+    static func volunteerNote(_ e: Event) -> String {
+        if let cap = e.volunteerShiftCap { return Lf("event.volunteerCap %lld", cap) }
+        return L("event.volunteerNoOverlap")
+    }
+
+    @ViewBuilder private func alsoListedBy(_ sources: [EventListingSource]) -> some View {
+        VStack(alignment: .leading, spacing: OP.S.xxs) {
+            Text(L("event.alsoListedBy")).font(OP.F.subBold).foregroundStyle(OP.C.sub)
+            ForEach(Array(sources.enumerated()), id: \.offset) { _, src in
+                if let link = src.url.flatMap(URL.init(string:)), link.scheme == "https" || link.scheme == "http" {
+                    Button { safari = IdentifiableURL(url: link) } label: {
+                        Label(src.name, systemImage: "arrow.up.right.square").font(OP.F.sub)
+                            .frame(minHeight: OP.S.touch, alignment: .leading)
+                    }
+                    .foregroundStyle(OP.C.accent)
+                    .accessibilityAddTraits(.isLink)
+                } else {
+                    Text(src.name).font(OP.F.sub)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityIdentifier("event.alsoListedBy")
+    }
+
+    @ViewBuilder private func volunteerRole(_ r: VolunteerRole, event e: Event) -> some View {
+        let mine = r.mine == true
+        let full = !mine && (r.slots ?? Int.max) <= (r.filled ?? 0)
+        VStack(alignment: .leading, spacing: OP.S.xs) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(r.title).font(OP.F.headline)
+                Spacer()
+                if mine { Badge(text: L("event.volunteer.signedUp"), systemImage: "checkmark", tone: .success) }
+                else if full { Badge(text: L("event.volunteer.full"), tone: .neutral) }
+            }
+            if let desc = r.description, !desc.isEmpty { Text(desc).font(OP.F.sub).foregroundStyle(OP.C.sub) }
+            if let s = OPJSON.date(r.shiftStart) {
+                let end = OPJSON.date(r.shiftEnd).map { " – \(L10n.time($0, tz: e.timezone))" } ?? ""
+                Text(L10n.dateTime(s, tz: e.timezone) + end).font(OP.F.caption).foregroundStyle(OP.C.sub)
+            }
+            Text(Lf("event.volunteer.slots %lld %lld", r.filled ?? 0, r.slots ?? 0)).font(OP.F.caption).foregroundStyle(OP.C.sub)
+            // Signed-out members see no button; external and cancelled events take no signups here.
+            if app.isSignedIn && !e.isCancelled && !e.isExternal {
+                if mine {
+                    Button { Task { await volunteer(r, leave: true) } } label: {
+                        if volunteerBusy == r.id { ProgressView() } else { Text(L("event.volunteer.leave")) }
+                    }
+                    .buttonStyle(.opSecondary)
+                    .disabled(volunteerBusy != nil)
+                    .accessibilityLabel(Lf("event.volunteer.leave.a11y %@", r.title))
+                    .accessibilityIdentifier("event.volunteer.leave")
+                } else {
+                    Button { Task { await volunteer(r, leave: false) } } label: {
+                        if volunteerBusy == r.id { ProgressView().tint(OP.C.onAccent) } else { Text(L("event.volunteer.signUp")) }
+                    }
+                    .buttonStyle(.opPrimary)
+                    .disabled(full || volunteerBusy != nil)
+                    .accessibilityLabel(Lf("event.volunteer.signUp.a11y %@", r.title))
+                    .accessibilityIdentifier("event.volunteer.signUp")
+                }
+            }
+        }.opCard()
     }
 
     @ViewBuilder private func actions(_ d: EventDetailResponse) -> some View {
@@ -233,6 +305,20 @@ struct EventDetailScreen: View {
             actionError = error.asAPIError
             if case .conflict = error.asAPIError { pendingKey = nil }
         }
+    }
+
+    private func volunteer(_ r: VolunteerRole, leave: Bool) async {
+        guard app.isSignedIn else { app.presentSignIn(); return }
+        volunteerBusy = r.id; volunteerError = nil
+        defer { volunteerBusy = nil }
+        do {
+            _ = try await app.api.volunteerSignup(roleId: r.id, leave: leave)
+        } catch is CancellationError {
+            return
+        } catch {
+            volunteerError = error.asAPIError
+        }
+        await load()
     }
 
     /// EventKit write-only access is requested here, only after the member taps "Add to Calendar".
