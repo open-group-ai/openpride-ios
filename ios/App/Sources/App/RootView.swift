@@ -123,6 +123,8 @@ struct RouteView: View {
         case .workflowRun(let id): WorkflowRunScreen(runId: id)
         case .follows: FollowsScreen()
         case .posterIntake: PosterIntakeScreen()
+        case .capture(let url): CaptureScreen(initialURL: url)
+        case .captureResume(let token): CaptureScreen(resumeToken: token)
         }
     }
 }

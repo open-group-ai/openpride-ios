@@ -39,6 +39,7 @@ struct MyLifeScreen: View {
                     row(.saved, L("mylife.saved"), "bookmark", id: "mylife.saved")
                     row(.passport, L("passport.title"), "book.closed", id: "mylife.passport")
                     row(.plans, L("mylife.plans"), "list.bullet.rectangle", id: "mylife.plans")
+                    row(.capture(nil), L("capture.navTitle"), "link.badge.plus", id: "mylife.capture")
                     row(.workflows, L("workflows.title"), "sparkles.rectangle.stack", id: "mylife.workflows")
                     row(.follows, L("me.profile.follows"), "bell", id: "mylife.follows")
                     NavigationLink(value: Route.notifications) {
