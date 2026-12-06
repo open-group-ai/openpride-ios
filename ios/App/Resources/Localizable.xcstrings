@@ -6846,6 +6846,29 @@
         }
       }
     },
+    "legal.safety": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segurança e regras"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safety and rules"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguridad y normas"
+          }
+        }
+      }
+    },
     "legal.terms": {
       "extractionState": "manual",
       "localizations": {

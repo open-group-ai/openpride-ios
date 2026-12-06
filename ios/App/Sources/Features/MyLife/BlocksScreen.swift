@@ -37,7 +37,7 @@ struct BlocksScreen: View {
     private var empty: some View {
         VStack(spacing: OP.S.s) {
             EmptyStateView(title: L("blocks.empty"), message: L("blocks.emptyBody"), systemImage: "hand.raised")
-            Button(L("legal.privacy")) { safari = IdentifiableURL(url: app.environment.web("/privacy")) }
+            Button(L("legal.safety")) { safari = IdentifiableURL(url: app.environment.web("/safety")) }
                 .frame(minHeight: OP.S.touch)
         }
         .frame(maxWidth: .infinity)
