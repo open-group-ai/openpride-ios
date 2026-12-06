@@ -19,6 +19,8 @@ final class CaptureModel {
     private(set) var confirmKey: String?
     /// The resume reference failed (`expired` or not valid for this account).
     private(set) var resumeError: APIError?
+    /// The active "continue on another device" link for the open capture, if the member created one here.
+    private(set) var handoff: CaptureHandoff?
 
     let surface = "ios"
     private let makeKey: () -> String
@@ -118,13 +120,43 @@ final class CaptureModel {
             let r = try await api.confirmCapture(id: c.id, body)
             capture = c.confirmed(r.receipt)
             confirmKey = nil
+            handoff = nil  // confirming revokes the resume reference server-side
         } catch CaptureConflict.alreadyConfirmed(let receipt) {
             capture = c.confirmed(receipt)
             confirmKey = nil
+            handoff = nil
         } catch CaptureConflict.stale(let fresh) {
             refreshAfterConflict(fresh)
         } catch is CancellationError {
         } catch { self.error = error.asAPIError }
+    }
+
+    /// Matched and draft captures can be continued elsewhere; manual and confirmed ones cannot.
+    var canHandOff: Bool { capture.map { $0.state == .matched || $0.state == .draft } ?? false }
+
+    /// Creates (or replaces) the resume link. Issuing a new one revokes the previous one server-side.
+    func startHandoff(_ api: APIClient) async {
+        guard let c = capture, canHandOff else { return }
+        busy = true; error = nil
+        defer { busy = false }
+        do { handoff = try await api.createCaptureHandoff(id: c.id) }
+        catch is CancellationError {}
+        catch { self.error = error.asAPIError }
+    }
+
+    /// "Stop sharing": revokes the link now. A 404 means it is already gone, which is the goal.
+    func stopHandoff(_ api: APIClient) async {
+        guard let c = capture, handoff != nil else { return }
+        busy = true; error = nil
+        defer { busy = false }
+        do {
+            try await api.revokeCaptureHandoff(id: c.id)
+            handoff = nil
+        } catch is CancellationError {
+        } catch {
+            let e = error.asAPIError
+            if e.code == "not_found" { handoff = nil } else { self.error = e }
+        }
     }
 
     /// The plan choice changed: that is a new confirm attempt with its own key.
@@ -144,7 +176,7 @@ final class CaptureModel {
     }
 
     func reset() {
-        capture = nil; check = nil; input = ""; error = nil; notice = nil; confirmKey = nil; resumeError = nil
+        capture = nil; check = nil; input = ""; error = nil; notice = nil; confirmKey = nil; resumeError = nil; handoff = nil
     }
 
     private func setCapture(_ c: Capture) {
@@ -152,6 +184,7 @@ final class CaptureModel {
         // PATCH and conflict responses omit the event facts; keep the ones already shown.
         if c.event == nil, let prev = capture, prev.id == c.id { c.event = prev.event }
         if capture?.revision != c.revision || capture?.id != c.id { confirmKey = nil }
+        if capture?.id != c.id { handoff = nil }
         capture = c
     }
 

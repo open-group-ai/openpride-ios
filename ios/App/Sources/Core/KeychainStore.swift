@@ -12,12 +12,19 @@ protocol SecretStore: AnyObject {
 /// and never synced or migrated to another device.
 final class KeychainStore: SecretStore {
     let service: String
-    init(service: String = "run.openpride.app.session") { self.service = service }
+    /// Keychain access group shared with the Share Extension (Debug/simulator only for now); nil = the app's own.
+    let accessGroup: String?
+    init(service: String = "run.openpride.app.session", accessGroup: String? = nil) {
+        self.service = service
+        self.accessGroup = accessGroup
+    }
 
     private func base(_ key: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: service,
-         kSecAttrAccount as String: key]
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrService as String: service,
+                                kSecAttrAccount as String: key]
+        if let accessGroup { q[kSecAttrAccessGroup as String] = accessGroup }
+        return q
     }
 
     func string(for key: String) -> String? {
@@ -40,9 +47,46 @@ final class KeychainStore: SecretStore {
 
     /// Deletes every item of this service (session cookie, CSRF token, anything added later).
     func removeAll() {
-        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
+        if let accessGroup { q[kSecAttrAccessGroup as String] = accessGroup }
         SecItemDelete(q as CFDictionary)
     }
+}
+
+/// The session as the Share Extension reads it: same keys, its own service, in the shared access group.
+enum SharedSession {
+    static let service = "run.openpride.shared.session"
+    /// `OPSharedKeychainGroup` in Info.plist; empty (Release today) means no sharing.
+    static func accessGroup(bundle: Bundle = .main) -> String? {
+        (bundle.object(forInfoDictionaryKey: "OPSharedKeychainGroup") as? String)?
+            .trimmingCharacters(in: .whitespaces).nilIfEmptyString
+    }
+    /// The app's store: its private Keychain items, mirrored into the shared group when one is configured.
+    static func appStore(bundle: Bundle = .main) -> SecretStore {
+        let primary = KeychainStore()
+        guard let group = accessGroup(bundle: bundle) else { return primary }
+        return MirroredSecretStore(primary: primary, mirror: KeychainStore(service: service, accessGroup: group),
+                                   keys: [SessionCredentials.cookieKey, SessionCredentials.cookieNameKey, SessionCredentials.csrfKey])
+    }
+}
+
+/// Writes go to both stores, reads come from the primary, wiping clears both. On creation the mirror
+/// catches up with a session saved before sharing existed.
+final class MirroredSecretStore: SecretStore {
+    let primary: SecretStore
+    let mirror: SecretStore
+    init(primary: SecretStore, mirror: SecretStore, keys: [String]) {
+        self.primary = primary
+        self.mirror = mirror
+        for k in keys where mirror.string(for: k) != primary.string(for: k) { mirror.set(primary.string(for: k), for: k) }
+    }
+    func string(for key: String) -> String? { primary.string(for: key) }
+    func set(_ value: String?, for key: String) { primary.set(value, for: key); mirror.set(value, for: key) }
+    func removeAll() { primary.removeAll(); mirror.removeAll() }
+}
+
+private extension String {
+    var nilIfEmptyString: String? { isEmpty ? nil : self }
 }
 
 final class MemorySecretStore: SecretStore {

@@ -32,6 +32,14 @@ extension APIClient {
     /// Discard deletes the capture, its draft and any resume reference immediately.
     func discardCapture(id: String) async throws { try await sendIgnoringBody(.delete, "/api/v1/captures/\(id)") }
 
+    /// Short-lived (30 min), account-bound resume reference for continuing on another device.
+    /// Issuing a new one revokes the previous one; confirming or discarding also revokes it.
+    func createCaptureHandoff(id: String) async throws -> CaptureHandoff {
+        try await send(.post, "/api/v1/captures/\(id)/handoff")
+    }
+    /// Revokes the resume reference now (204). The link then stops resolving.
+    func revokeCaptureHandoff(id: String) async throws { _ = try await sendIgnoringBody(.delete, "/api/v1/captures/\(id)/handoff") }
+
     /// Like `send`, but a 409 carrying the current capture or the stored receipt becomes a `CaptureConflict`.
     private func captureWrite<T: Decodable>(_ method: HTTPMethod, _ path: String, body: Encodable, as type: T.Type) async throws -> T {
         let req = try makeRequest(method, path, body: body)

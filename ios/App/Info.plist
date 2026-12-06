@@ -45,6 +45,8 @@
 	<true/>
 	<key>OPEnvironment</key>
 	<string>$(OP_ENVIRONMENT)</string>
+	<key>OPSharedKeychainGroup</key>
+	<string>$(OP_SHARED_KEYCHAIN_GROUP)</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>PlusJakartaSans-Regular.ttf</string>

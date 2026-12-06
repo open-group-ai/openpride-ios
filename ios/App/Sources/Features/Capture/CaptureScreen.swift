@@ -19,6 +19,7 @@ struct CaptureScreen: View {
     @State private var confirmDiscard = false
     @State private var pasteEmpty = false
     @State private var started = false
+    @State private var linkCopied = false
     @FocusState private var linkFocused: Bool
 
     var body: some View {
@@ -273,6 +274,8 @@ struct CaptureScreen: View {
             EmptyView()
         }
 
+        if model.canHandOff, app.isSignedIn { handoffSection }
+
         if c.state != .confirmed {
             Section {
                 if let d = OPJSON.date(c.expiresAt) {
@@ -285,11 +288,67 @@ struct CaptureScreen: View {
             }
         } else {
             Section {
-                Button { model.reset(); form = DraftForm(); target = .new; newPlanTitle = ""; Task { await model.loadRecent(app.api) } } label: {
+                Button { model.reset(); form = DraftForm(); target = .new; newPlanTitle = ""; Task { await model.loadRecent(app.api); await model.loadPlans(app.api) } } label: {
                     Label(L("capture.startNew"), systemImage: "link.badge.plus")
                 }
                 .frame(minHeight: OP.S.touch)
+                .accessibilityIdentifier("capture.startNew")
             }
+        }
+    }
+
+    // MARK: Continue on another device
+
+    /// A short-lived resume link for this account only. Shared with the system share sheet or copied;
+    /// "Stop sharing" revokes it immediately.
+    @ViewBuilder private var handoffSection: some View {
+        Section {
+            if let h = model.handoff, let link = h.link {
+                VStack(alignment: .leading, spacing: OP.S.xs) {
+                    Text(L("capture.handoff.ready")).font(OP.F.bodyBold).foregroundStyle(OP.C.ink)
+                    Text(link.absoluteString)
+                        .font(OP.F.caption.monospaced()).foregroundStyle(OP.C.sub)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("capture.handoff.link")
+                    if let d = h.expiry {
+                        Text(Lf("capture.handoff.expires %@", L10n.time(d)))
+                            .font(OP.F.caption).foregroundStyle(OP.C.sub)
+                            .accessibilityIdentifier("capture.handoff.expires")
+                    }
+                    Text(L("capture.handoff.private")).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                }
+                .padding(.vertical, OP.S.xs)
+                ShareLink(item: link, subject: Text(L("capture.handoff.subject"))) {
+                    Label(L("capture.handoff.share"), systemImage: "square.and.arrow.up")
+                }
+                .frame(minHeight: OP.S.touch)
+                .accessibilityIdentifier("capture.handoff.share")
+                Button {
+                    UIPasteboard.general.url = link
+                    linkCopied = true
+                } label: {
+                    Label(L(linkCopied ? "capture.handoff.copied" : "capture.handoff.copy"), systemImage: linkCopied ? "checkmark" : "doc.on.doc")
+                }
+                .frame(minHeight: OP.S.touch)
+                .accessibilityIdentifier("capture.handoff.copy")
+                Button(role: .destructive) { linkCopied = false; Task { await model.stopHandoff(app.api) } } label: {
+                    Label(L("capture.handoff.stop"), systemImage: "link.badge.minus")
+                }
+                .frame(minHeight: OP.S.touch)
+                .disabled(model.busy)
+                .accessibilityIdentifier("capture.handoff.stop")
+            } else {
+                Button { linkCopied = false; Task { await model.startHandoff(app.api) } } label: {
+                    Label(L("capture.handoff.start"), systemImage: "iphone.and.arrow.forward")
+                }
+                .frame(minHeight: OP.S.touch)
+                .disabled(model.busy)
+                .accessibilityIdentifier("capture.handoff.start")
+            }
+        } header: {
+            ListSectionHeader(title: L("capture.handoff.title"))
+        } footer: {
+            if model.handoff == nil { Text(L("capture.handoff.hint")).font(OP.F.caption) }
         }
     }
 
