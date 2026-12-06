@@ -15,7 +15,8 @@ struct RootView: View {
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: app.network.isOnline)
         .sheet(isPresented: $app.showConcierge) { ConciergeScreen() }
-        .sheet(isPresented: $app.showSignIn) { SignInScreen() }
+        .sheet(isPresented: $app.showSignIn, onDismiss: { app.presentWelcomeIfPending() }) { SignInScreen() }
+        .sheet(isPresented: $app.showWelcome) { WelcomeSheet() }
     }
 
     private var tabLayout: some View {
@@ -120,6 +121,8 @@ struct RouteView: View {
         case .planInvite(let token): PlanInviteScreen(token: token)
         case .workflows: WorkflowsScreen()
         case .workflowRun(let id): WorkflowRunScreen(runId: id)
+        case .follows: FollowsScreen()
+        case .posterIntake: PosterIntakeScreen()
         }
     }
 }

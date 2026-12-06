@@ -33,12 +33,21 @@ struct MyLifeScreen: View {
                     row(.passport, L("passport.title"), "book.closed")
                     row(.plans, L("mylife.plans"), "list.bullet.rectangle")
                     row(.workflows, L("workflows.title"), "sparkles.rectangle.stack")
+                    row(.follows, L("me.profile.follows"), "bell")
                     NavigationLink(value: Route.notifications) {
                         Label(L("mylife.notifications"), systemImage: "bell")
                             .badge(u.unreadNotifications ?? 0)
                     }
                     .frame(minHeight: OP.S.touch)
                 }
+                Section {
+                    row(.posterIntake, L("intake.title"), "doc.viewfinder")
+                    Button { safari = IdentifiableURL(url: app.environment.web("/organize")) } label: {
+                        Label(L("intake.openStudio"), systemImage: "safari")
+                    }
+                    .frame(minHeight: OP.S.touch)
+                    .accessibilityHint(L("a11y.opensWebsite"))
+                } header: { Text(L("mylife.organize")) } footer: { Text(L("mylife.organize.footer")) }
                 Section(L("mylife.account")) {
                     row(.profile, L("mylife.profile"), "person.text.rectangle")
                     row(.privacy, L("mylife.privacy"), "lock.shield")

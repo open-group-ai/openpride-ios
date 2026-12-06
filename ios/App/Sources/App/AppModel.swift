@@ -24,6 +24,11 @@ final class AppModel {
 
     var showConcierge = false
     var showSignIn = false
+    /// Optional onboarding sheet, offered once after a sign-in while `user.onboarding.done` is not true.
+    var showWelcome = false
+    private var welcomePending = false
+    /// Increments when follows change so "For you" and the follows list reload.
+    private(set) var followsEpoch = 0
     /// Temporary files holding private data (data export). Deleted on sign-out.
     var privateTempFiles: [URL] = []
 
@@ -78,8 +83,18 @@ final class AppModel {
         credentials.saveCSRF(csrf)
         user = u
         sessionEpoch += 1
+        welcomePending = u.onboarding?.done != true
         showSignIn = false
     }
+
+    /// Called when the sign-in sheet has closed, so the two sheets never overlap.
+    func presentWelcomeIfPending() {
+        guard welcomePending else { return }
+        welcomePending = false
+        if isSignedIn, user?.onboarding?.done != true { showWelcome = true }
+    }
+
+    func followsDidChange() { followsEpoch += 1 }
 
     func refreshUser() async {
         guard credentials.hasSession, let r = try? await api.me(), let u = r.user else { return }
@@ -104,6 +119,8 @@ final class AppModel {
     func wipeLocalSession() async {
         credentials.wipe()
         user = nil
+        welcomePending = false
+        showWelcome = false
         for url in privateTempFiles { try? FileManager.default.removeItem(at: url) }
         privateTempFiles.removeAll()
         homePath = NavigationPath(); discoverPath = NavigationPath(); communityPath = NavigationPath()

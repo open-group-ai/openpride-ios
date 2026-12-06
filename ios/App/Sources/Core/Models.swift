@@ -61,6 +61,7 @@ struct User: Codable, Hashable, Sendable, Identifiable {
     let createdAt: String?
     let organizations: [OrgMembership]?
     let unreadNotifications: Int?
+    let onboarding: Onboarding?
 }
 
 struct AuthResponse: Decodable {
@@ -354,6 +355,8 @@ struct HomeResponse: Decodable {
     let followedOrgEvents: [Event]
     let groupsActivity: [GroupActivity]
     let notifications: [AppNotification]
+    /// Picks explained by explicit follows (absent from older API versions).
+    let forYou: [ForYouEvent]?
 }
 struct PlanMember: Decodable, Hashable { let planId: String?; let status: String?; let displayName: String? }
 struct Plan: Decodable, Hashable, Identifiable {

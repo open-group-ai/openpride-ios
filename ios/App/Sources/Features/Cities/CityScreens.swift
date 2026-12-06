@@ -69,6 +69,9 @@ struct CityHubScreen: View {
     @State private var showQuality = false
     @State private var showMap = false
     @State private var correction: CityInfo?
+    @State private var followingCity: Bool?
+    @State private var followBusy = false
+    @State private var followError: APIError?
 
     var body: some View {
         ScrollView {
@@ -115,7 +118,8 @@ struct CityHubScreen: View {
             }
         }
         .task(id: accessible) { await load() }
-        .refreshable { await load() }
+        .task(id: app.sessionEpoch) { await loadFollow() }
+        .refreshable { await load(); await loadFollow() }
         .sheet(isPresented: $showQuality) { if let h = state.value { QualitySheet(hub: h) } }
         .sheet(isPresented: $showMap) { CityMapSheet(slug: slug, cityName: state.value?.city.name ?? "", center: state.value?.city) }
         .sheet(item: $correction) { c in CorrectionSheet(entityKind: "city", entityId: c.id, entityName: c.name) }
@@ -127,6 +131,8 @@ struct CityHubScreen: View {
                 LaunchBadge(status: hub.city.launchStatus)
                 if hub.city.isDemo == true { DemoBadge() }
             }
+            followButton(hub.city)
+            if let followError { InlineError(error: followError) }
             if let c = hub.counts {
                 Text([Lf("city.count.events", c.events ?? 0), Lf("city.count.places", c.places ?? 0),
                       Lf("city.count.orgs", c.organizations ?? 0), Lf("city.count.resources", c.resources ?? 0)].joined(separator: " · "))
@@ -149,6 +155,44 @@ struct CityHubScreen: View {
             .accessibilityLabel(Lf("city.quality.a11y", hub.quality?.score ?? 0))
             .accessibilityHint(L("city.quality.hint"))
         }
+    }
+
+    /// Follow / Following (a topic follow). Signed-out members get the sign-in sheet.
+    @ViewBuilder private func followButton(_ city: CityInfo) -> some View {
+        if !app.isSignedIn {
+            Button { app.presentSignIn() } label: { Label(L("cities.followSignIn"), systemImage: "bell") }
+                .buttonStyle(.opSecondary)
+                .accessibilityIdentifier("city.follow")
+        } else {
+            let on = followingCity == true
+            Button { Task { await toggleFollow(city.slug) } } label: {
+                if followBusy { ProgressView() } else { Label(on ? L("cities.following") : L("cities.follow"), systemImage: on ? "bell.fill" : "bell") }
+            }
+            .buttonStyle(.opSecondary)
+            .disabled(followBusy || followingCity == nil)
+            .accessibilityAddTraits(on ? [.isSelected] : [])
+            .accessibilityIdentifier("city.follow")
+        }
+    }
+
+    private func loadFollow() async {
+        guard app.isSignedIn else { followingCity = nil; return }
+        do {
+            let f = try await app.api.follows()
+            let s = state.value?.city.slug ?? slug
+            followingCity = f.cities.contains { $0.slug == s || $0.slug == slug }
+        } catch is CancellationError {
+        } catch { followingCity = nil }
+    }
+
+    private func toggleFollow(_ citySlug: String) async {
+        guard app.isSignedIn else { app.presentSignIn(); return }
+        followBusy = true; followError = nil
+        defer { followBusy = false }
+        do {
+            followingCity = try await app.api.setTopicFollow(.city, key: citySlug, following: followingCity != true)
+            app.followsDidChange()
+        } catch { followError = error.asAPIError }
     }
 
     private func freshnessLine(_ f: CityFreshness?) -> String {
