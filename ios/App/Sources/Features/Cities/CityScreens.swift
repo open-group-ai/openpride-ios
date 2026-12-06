@@ -18,6 +18,7 @@ struct CitiesScreen: View {
             }
             .padding(OP.S.gutter)
         }
+        .accessibilityIdentifier("cities.list")
         .background(OP.C.bg2)
         .navigationTitle(L("cities.title"))
         .task { await load() }
@@ -46,6 +47,7 @@ private struct CityRow: View {
         }
         .opCard()
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("city.row")
     }
 }
 
@@ -108,6 +110,7 @@ struct CityHubScreen: View {
             }
             .padding(OP.S.gutter)
         }
+        .accessibilityIdentifier("city.hub")
         .background(OP.C.bg2)
         .navigationTitle(state.value?.city.name ?? L("cities.title"))
         .toolbar {

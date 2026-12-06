@@ -22,12 +22,12 @@ struct MyLifeScreen: View {
                     .padding(.vertical, OP.S.xs)
                 }
                 if !invites.isEmpty {
-                    Section(L("org.invites.title")) {
+                    Section {
                         ForEach(invites) { inv in inviteRow(inv) }
                         if let inviteError { InlineError(error: inviteError) }
-                    }
+                    } header: { ListSectionHeader(title: L("org.invites.title")) }
                 }
-                Section(L("mylife.activity")) {
+                Section {
                     row(.rsvps, L("mylife.rsvps"), "checkmark.circle")
                     row(.saved, L("mylife.saved"), "bookmark")
                     row(.passport, L("passport.title"), "book.closed")
@@ -39,7 +39,7 @@ struct MyLifeScreen: View {
                             .badge(u.unreadNotifications ?? 0)
                     }
                     .frame(minHeight: OP.S.touch)
-                }
+                } header: { ListSectionHeader(title: L("mylife.activity")) }
                 Section {
                     row(.posterIntake, L("intake.title"), "doc.viewfinder")
                     Button { safari = IdentifiableURL(url: app.environment.web("/organize")) } label: {
@@ -47,8 +47,8 @@ struct MyLifeScreen: View {
                     }
                     .frame(minHeight: OP.S.touch)
                     .accessibilityHint(L("a11y.opensWebsite"))
-                } header: { Text(L("mylife.organize")) } footer: { Text(L("mylife.organize.footer")) }
-                Section(L("mylife.account")) {
+                } header: { ListSectionHeader(title: L("mylife.organize")) } footer: { Text(L("mylife.organize.footer")).foregroundStyle(OP.C.sub) }
+                Section {
                     row(.profile, L("mylife.profile"), "person.text.rectangle")
                     row(.privacy, L("mylife.privacy"), "lock.shield")
                     Button(role: .destructive) { confirmSignOut = true } label: {
@@ -56,26 +56,30 @@ struct MyLifeScreen: View {
                     }
                     .frame(minHeight: OP.S.touch)
                     .accessibilityIdentifier("mylife.signOut")
-                }
+                } header: { ListSectionHeader(title: L("mylife.account")) }
             } else {
                 Section {
                     VStack(alignment: .leading, spacing: OP.S.s) {
                         PrideBar()
                         Text(L("mylife.signedOut.title")).font(OP.F.h2)
                         Text(L("mylife.signedOut.message")).font(OP.F.sub).foregroundStyle(OP.C.sub)
+                            .accessibilityIdentifier("mylife.signedOut.message")
                         Button(L("auth.signIn")) { app.presentSignIn() }.buttonStyle(.opPrimary)
+                            .accessibilityIdentifier("mylife.signIn")
                     }
                     .padding(.vertical, OP.S.xs)
                 }
             }
-            Section(L("mylife.about")) {
+            Section {
                 Button(L("legal.privacy")) { safari = IdentifiableURL(url: app.environment.web("/privacy")) }.frame(minHeight: OP.S.touch)
+                    .accessibilityIdentifier("mylife.privacy")
                 Button(L("legal.terms")) { safari = IdentifiableURL(url: app.environment.web("/terms")) }.frame(minHeight: OP.S.touch)
+                    .accessibilityIdentifier("mylife.terms")
                 Text(L("mylife.notDating")).font(OP.F.caption).foregroundStyle(OP.C.sub)
                 if app.environment != .production {
                     Text("API: \(app.environment.baseURL.host ?? "")").font(OP.F.caption).foregroundStyle(OP.C.sub)
                 }
-            }
+            } header: { ListSectionHeader(title: L("mylife.about")) }
         }
         .opReadableListWidth()
         .navigationTitle(L("tab.myLife"))
@@ -85,6 +89,7 @@ struct MyLifeScreen: View {
         .alert(info ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } })) { Button(L("common.ok"), role: .cancel) {} }
         .confirmationDialog(L("auth.signOut.confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button(L("auth.signOut"), role: .destructive) { Task { await app.signOut() } }
+                .accessibilityIdentifier("mylife.signOut.confirm")
         }
     }
 

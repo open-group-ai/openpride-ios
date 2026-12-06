@@ -67,13 +67,23 @@ let project = Project(
             resources: ["App/Tests/Fixtures/*.json"],
             dependencies: [.target(name: "OpenPride")]
         ),
+        .target(
+            name: "OpenPrideUITests",
+            destinations: [.iPhone, .iPad],
+            product: .uiTests,
+            bundleId: "\(bundleId).uitests",
+            deploymentTargets: deploymentTarget,
+            infoPlist: .default,
+            sources: ["App/UITests/**/*.swift"],
+            dependencies: [.target(name: "OpenPride")]
+        ),
     ],
     schemes: [
         .scheme(
             name: "OpenPride",
             shared: true,
             buildAction: .buildAction(targets: ["OpenPride"]),
-            testAction: .targets(["OpenPrideTests"]),
+            testAction: .targets(["OpenPrideTests", "OpenPrideUITests"]),
             runAction: .runAction(executable: "OpenPride")
         ),
     ]

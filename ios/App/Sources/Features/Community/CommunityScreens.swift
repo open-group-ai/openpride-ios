@@ -8,12 +8,8 @@ struct CommunityScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: OP.S.m) {
-                Picker("", selection: $segment) {
-                    Text(L("community.feed")).tag(0)
-                    Text(L("community.groups")).tag(1)
-                }
-                .pickerStyle(.segmented)
-                .accessibilityLabel(L("community.section"))
+                SegmentedChoice(label: L("community.section"), selection: $segment,
+                                options: [(0, L("community.feed")), (1, L("community.groups"))])
                 if segment == 0 {
                     Text(L("community.feedNote")).font(OP.F.caption).foregroundStyle(OP.C.sub)
                     StateSwitch(state: feed, isEmpty: { $0.isEmpty }, emptyTitle: L("feed.empty.title"),

@@ -28,12 +28,8 @@ struct SignInScreen: View {
                 VStack(alignment: .leading, spacing: OP.S.l) {
                     PrideBar()
                     Text(mode == .signIn ? L("auth.signIn.title") : L("auth.signUp.title")).font(OP.F.h1)
-                    Picker("", selection: $mode) {
-                        Text(L("auth.signIn")).tag(Mode.signIn)
-                        Text(L("auth.signUp")).tag(Mode.signUp)
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityLabel(L("auth.mode"))
+                    SegmentedChoice(label: L("auth.mode"), selection: $mode,
+                                    options: [(Mode.signIn, L("auth.signIn")), (Mode.signUp, L("auth.signUp"))])
 
                     VStack(spacing: OP.S.s) {
                         if mode == .signUp {
@@ -72,12 +68,10 @@ struct SignInScreen: View {
                     .disabled(!canSubmit)
                     .accessibilityIdentifier("auth.submit")
 
-                    HStack(spacing: OP.S.m) {
-                        Button(L("legal.privacy")) { safari = IdentifiableURL(url: app.environment.web("/privacy")) }
-                        Button(L("legal.terms")) { safari = IdentifiableURL(url: app.environment.web("/terms")) }
+                    AdaptiveRow(spacing: OP.S.m) {
+                        legalLink(L("legal.privacy"), "/privacy")
+                        legalLink(L("legal.terms"), "/terms")
                     }
-                    .font(OP.F.subBold)
-                    .frame(minHeight: OP.S.touch)
 
                     Text(L("auth.notDating")).font(OP.F.caption).foregroundStyle(OP.C.sub)
                 }
@@ -91,6 +85,15 @@ struct SignInScreen: View {
             }
             .safariSheet($safari)
             .onChange(of: mode) { error = nil }
+        }
+    }
+
+    /// Text link with a full 44pt hit area (the bare text was only ~18pt tall).
+    private func legalLink(_ title: String, _ path: String) -> some View {
+        Button { safari = IdentifiableURL(url: app.environment.web(path)) } label: {
+            Text(title).font(OP.F.subBold)
+                .frame(minWidth: OP.S.touch, minHeight: OP.S.touch, alignment: .leading)
+                .contentShape(Rectangle())
         }
     }
 

@@ -21,10 +21,12 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(OP.F.button)
-            .foregroundStyle(OP.C.onAccent)
             .frame(maxWidth: .infinity, minHeight: OP.S.touch)
             .padding(.horizontal, OP.S.m)
-            .background(OP.C.accent.opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.4), in: RoundedRectangle(cornerRadius: OP.R.md))
+            // Disabled uses solid neutral colours (5.4:1) instead of a faded accent, which left
+            // white text on a pale violet below the contrast minimum.
+            .foregroundStyle(enabled ? OP.C.onAccent : OP.C.sub)
+            .background(enabled ? OP.C.accent.opacity(configuration.isPressed ? 0.85 : 1) : OP.C.bg3, in: RoundedRectangle(cornerRadius: OP.R.md))
     }
 }
 
@@ -62,6 +64,59 @@ struct FilterChip: View {
     }
 }
 
+/// Segmented choice with segments at least 44pt tall (the system segmented control is 32pt,
+/// below the minimum hit area). Each segment is a button with the selected trait.
+struct SegmentedChoice<Value: Hashable>: View {
+    let label: String
+    @Binding var selection: Value
+    let options: [(value: Value, title: String)]
+
+    var body: some View {
+        HStack(spacing: OP.S.xxs) {
+            ForEach(options.indices, id: \.self) { i in
+                let option = options[i]
+                let isOn = option.value == selection
+                Button { selection = option.value } label: {
+                    Text(option.title)
+                        .font(OP.F.subBold)
+                        .foregroundStyle(isOn ? OP.C.onAccent : OP.C.ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, OP.S.xs)
+                        .padding(.vertical, OP.S.xxs)
+                        .frame(maxWidth: .infinity, minHeight: OP.S.touch)
+                        .background(isOn ? OP.C.accent : Color.clear, in: RoundedRectangle(cornerRadius: OP.R.sm))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOn ? [.isSelected] : [])
+                .accessibilityHint(Lf("a11y.segment %lld %lld", i + 1, options.count))
+            }
+        }
+        .padding(OP.S.xxs)
+        .background(OP.C.bg2, in: RoundedRectangle(cornerRadius: OP.R.md))
+        .overlay(RoundedRectangle(cornerRadius: OP.R.md).stroke(OP.C.line))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// A row of small items (badges, price) that becomes a column at accessibility text sizes,
+/// so nothing is squeezed into a clipped sliver.
+struct AdaptiveRow<Content: View>: View {
+    var spacing: CGFloat = OP.S.xs
+    @ViewBuilder var content: () -> Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: spacing) { content() }
+        } else {
+            HStack(spacing: spacing) { content() }
+        }
+    }
+}
+
 // MARK: Badges
 
 struct Badge: View {
@@ -69,11 +124,16 @@ struct Badge: View {
     let text: String
     var systemImage: String? = nil
     var tone: Tone = .neutral
+    /// Spoken text when the visible word needs more context. It sits on the text itself so the
+    /// text stays a real accessibility element (the audit can locate it and check its contrast).
+    var spokenText: String? = nil
 
     var body: some View {
         HStack(spacing: OP.S.xxs) {
-            if let systemImage { Image(systemName: systemImage).imageScale(.small) }
-            Text(text)
+            // The icon repeats the text, so VoiceOver reads only the text.
+            if let systemImage { Image(systemName: systemImage).imageScale(.small).accessibilityHidden(true) }
+            Text(text).fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(spokenText ?? text)
         }
         .font(OP.F.captionBold)
         .foregroundStyle(fg)
@@ -90,7 +150,12 @@ struct Badge: View {
 }
 
 struct DemoBadge: View {
-    var body: some View { Badge(text: L("badge.demo"), systemImage: "flask", tone: .warning).accessibilityLabel(L("badge.demo.a11y")) }
+    var body: some View {
+        // Reads the visible word plus its meaning ("Demo, demo content"), so the spoken label
+        // still starts with the text on screen.
+        Badge(text: L("badge.demo"), systemImage: "flask", tone: .warning,
+              spokenText: "\(L("badge.demo")), \(L("badge.demo.a11y"))")
+    }
 }
 
 // MARK: Cards & sections
@@ -105,6 +170,16 @@ struct CardModifier: ViewModifier {
     }
 }
 extension View { func opCard() -> some View { modifier(CardModifier()) } }
+
+/// Grouped-list section header in the app's secondary text colour (the system header grey on the
+/// grouped background is just under the 4.5:1 contrast minimum).
+struct ListSectionHeader: View {
+    let title: String
+    var body: some View {
+        Text(title).font(OP.F.captionBold).foregroundStyle(OP.C.sub).textCase(nil)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
 
 struct SectionHeader: View {
     let title: String
@@ -121,18 +196,17 @@ struct EventCard: View {
     let event: Event
     var body: some View {
         VStack(alignment: .leading, spacing: OP.S.xs) {
-            HStack(spacing: OP.S.xs) {
+            AdaptiveRow {
                 if let c = event.category { Badge(text: L10n.category(c), tone: .accent) }
                 if event.isDemo == true { DemoBadge() }
                 if event.isCancelled { Badge(text: L("event.cancelled"), tone: .warning) }
-                Spacer(minLength: 0)
             }
             Text(event.title).font(OP.F.headline).foregroundStyle(OP.C.ink).multilineTextAlignment(.leading)
             Label(L10n.dateTime(event.startDate, tz: event.timezone), systemImage: "calendar").font(OP.F.sub).foregroundStyle(OP.C.sub)
             if let place = [event.venueName, event.city].compactMap({ $0 }).filter({ !$0.isEmpty }).joined(separator: " · ").nilIfEmpty {
                 Label(place, systemImage: "mappin.and.ellipse").font(OP.F.sub).foregroundStyle(OP.C.sub)
             }
-            HStack(spacing: OP.S.xs) {
+            AdaptiveRow {
                 Text(L10n.price(event)).font(OP.F.subBold).foregroundStyle(OP.C.ink)
                 if event.familyFriendly == true { Badge(text: L("event.family"), systemImage: "figure.2.and.child.holdinghands") }
                 if event.alcoholFree == true { Badge(text: L("event.alcoholFree"), systemImage: "drop") }
@@ -141,6 +215,7 @@ struct EventCard: View {
         }
         .opCard()
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("event.card")
     }
 }
 

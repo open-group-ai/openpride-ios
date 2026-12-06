@@ -47,25 +47,41 @@ struct NewsListScreen: View {
 
 struct NewsRow: View {
     let item: NewsItem
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Three-line previews in the list; at accessibility sizes the preview is shown in full
+    /// instead of being cut off after a few words.
+    private var previewLines: Int? { typeSize.isAccessibilitySize ? nil : 3 }
     var body: some View {
         VStack(alignment: .leading, spacing: OP.S.xs) {
-            HStack(spacing: OP.S.xs) {
-                Text(item.sourceName ?? "").font(OP.F.captionBold).foregroundStyle(OP.C.accent)
-                if let k = item.kind { Badge(text: L("news.kind.\(k)")) }
-                if item.status == "retracted" { Badge(text: L("news.retracted"), tone: .warning) }
-                Spacer()
-                Text(L10n.relative(item.publishedAt)).font(OP.F.caption).foregroundStyle(OP.C.sub)
+            if typeSize.isAccessibilitySize {
+                // Stacked at accessibility sizes so the source, badges and date are not squeezed.
+                VStack(alignment: .leading, spacing: OP.S.xs) { meta; date }
+            } else {
+                HStack(spacing: OP.S.xs) { meta; Spacer(); date }
             }
             Text(item.title).font(OP.F.headline).multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
             if let s = item.localizedSummary(locale: L10n.apiLocale), !s.isEmpty {
-                Text(s).font(OP.F.sub).foregroundStyle(OP.C.sub).lineLimit(3)
+                Text(s).font(OP.F.sub).foregroundStyle(OP.C.sub).lineLimit(previewLines)
+                    .accessibilityIdentifier("news.preview")
                 Label(L("news.aiSummary"), systemImage: "sparkles").font(OP.F.caption).foregroundStyle(OP.C.sub)
             } else if let e = item.excerpt, !e.isEmpty {
-                Text(e).font(OP.F.sub).foregroundStyle(OP.C.sub).lineLimit(3)
+                Text(e).font(OP.F.sub).foregroundStyle(OP.C.sub).lineLimit(previewLines)
+                    .accessibilityIdentifier("news.preview")
             }
         }
         .opCard()
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var meta: some View {
+        Text(item.sourceName ?? "").font(OP.F.captionBold).foregroundStyle(OP.C.accent)
+        if let k = item.kind { Badge(text: L("news.kind.\(k)")) }
+        if item.status == "retracted" { Badge(text: L("news.retracted"), tone: .warning) }
+    }
+
+    private var date: some View {
+        Text(L10n.relative(item.publishedAt)).font(OP.F.caption).foregroundStyle(OP.C.sub)
     }
 }
 

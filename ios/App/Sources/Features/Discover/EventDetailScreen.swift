@@ -25,6 +25,7 @@ struct EventDetailScreen: View {
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
         }
+        .accessibilityIdentifier("event.detail")
         .background(OP.C.bg)
         .navigationTitle(state.value?.event.title ?? L("event.title"))
         .navigationBarTitleDisplayMode(.inline)
@@ -204,35 +205,63 @@ struct EventDetailScreen: View {
                     .buttonStyle(.opSecondary)
                     .accessibilityIdentifier("event.addToPlan")
             }
-            HStack(spacing: OP.S.s) {
-                Button {
-                    Task { await toggleSave(e) }
-                } label: {
-                    Label(saved ? L("event.saved") : L("event.save"), systemImage: saved ? "bookmark.fill" : "bookmark")
+            // Side by side when the labels fit on one line each; stacked otherwise (long
+            // translations, large text), so a label is never broken mid-word.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: OP.S.s) {
+                    saveButton(e, compact: true)
+                    calendarMenu(d, compact: true)
+                    shareButton(e, compact: true)
                 }
-                .buttonStyle(.opSecondary)
-                .accessibilityValue(saved ? L("a11y.on") : L("a11y.off"))
-                Menu {
-                    if e.startDate != nil {
-                        Button { Task { await addToCalendar(d) } } label: { Label(L("calendar.addToCalendar"), systemImage: "calendar.badge.plus") }
-                            .accessibilityIdentifier("event.calendar.add")
-                    }
-                    ShareLink(item: app.api.calendarURL(eventId: e.id)) {
-                        Label(L("calendar.shareIcs"), systemImage: "doc.badge.arrow.up")
-                    }
-                } label: {
-                    Label(L("event.calendar"), systemImage: "calendar.badge.plus")
+                VStack(spacing: OP.S.s) {
+                    saveButton(e, compact: false)
+                    calendarMenu(d, compact: false)
+                    shareButton(e, compact: false)
                 }
-                .buttonStyle(.opSecondary)
-                .accessibilityIdentifier("event.calendar")
-                ShareLink(item: app.environment.web("/events/\(e.slug)")) {
-                    Image(systemName: "square.and.arrow.up")
-                }
+            }
+        }
+    }
+
+    private func saveButton(_ e: Event, compact: Bool) -> some View {
+        Button {
+            Task { await toggleSave(e) }
+        } label: {
+            Label(saved ? L("event.saved") : L("event.save"), systemImage: saved ? "bookmark.fill" : "bookmark")
+                .fixedSize(horizontal: compact, vertical: false)
+        }
+        .buttonStyle(.opSecondary)
+        .accessibilityValue(saved ? L("a11y.on") : L("a11y.off"))
+    }
+
+    private func calendarMenu(_ d: EventDetailResponse, compact: Bool) -> some View {
+        let e = d.event
+        return Menu {
+            if e.startDate != nil {
+                Button { Task { await addToCalendar(d) } } label: { Label(L("calendar.addToCalendar"), systemImage: "calendar.badge.plus") }
+                    .accessibilityIdentifier("event.calendar.add")
+            }
+            ShareLink(item: app.api.calendarURL(eventId: e.id)) {
+                Label(L("calendar.shareIcs"), systemImage: "doc.badge.arrow.up")
+            }
+        } label: {
+            Label(L("event.calendar"), systemImage: "calendar.badge.plus")
+                .fixedSize(horizontal: compact, vertical: false)
+        }
+        .buttonStyle(.opSecondary)
+        .accessibilityIdentifier("event.calendar")
+    }
+
+    @ViewBuilder private func shareButton(_ e: Event, compact: Bool) -> some View {
+        let url = app.environment.web("/events/\(e.slug)")
+        if compact {
+            ShareLink(item: url) { Image(systemName: "square.and.arrow.up") }
                 .buttonStyle(.opSecondary)
                 // The style adds horizontal padding; size the whole button so it never overflows the row.
                 .frame(width: OP.S.touch + 2 * OP.S.m)
                 .accessibilityLabel(L("common.share"))
-            }
+        } else {
+            ShareLink(item: url) { Label(L("common.share"), systemImage: "square.and.arrow.up") }
+                .buttonStyle(.opSecondary)
         }
     }
 

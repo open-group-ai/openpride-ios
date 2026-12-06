@@ -73,16 +73,32 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: run.openpride.app.tests
         GENERATE_INFOPLIST_FILE: YES
 
+  OpenPrideUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: App/UITests
+        includes: ["**/*.swift"]
+    dependencies:
+      - target: OpenPride
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: run.openpride.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: OpenPride
+
 schemes:
   OpenPride:
     build:
       targets:
         OpenPride: all
         OpenPrideTests: [test]
+        OpenPrideUITests: [test]
     test:
       config: Debug
       targets:
         - OpenPrideTests
+        - OpenPrideUITests
     run:
       config: Debug
     archive:
