@@ -24,11 +24,24 @@ struct ReportSheet: View {
                     }
                 } else {
                     FormSection(L("report.reason")) {
-                        Picker(L("report.reason"), selection: $reason) {
-                            ForEach(Self.reasons, id: \.self) { Text(L("report.reason.\($0)")).tag($0) }
+                        // One row per reason rather than an inline Picker with its label hidden (the hidden label is
+                        // reported as clipped text by the accessibility audit). The section header names the choice.
+                        ForEach(Self.reasons, id: \.self) { r in
+                            Button { reason = r } label: {
+                                HStack {
+                                    Text(L("report.reason.\(r)"))
+                                        .multilineTextAlignment(.leading)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    if reason == r {
+                                        Image(systemName: "checkmark").foregroundStyle(OP.C.accent).accessibilityHidden(true)
+                                    }
+                                }
+                                .frame(minHeight: OP.S.touch)
+                                .contentShape(Rectangle())
+                            }
+                            .foregroundStyle(OP.C.ink)
+                            .accessibilityAddTraits(reason == r ? [.isSelected] : [])
                         }
-                        .pickerStyle(.inline)
-                        .labelsHidden()
                     }
                     FormSection(L("report.details")) {
                         TextField(L("report.detailsPlaceholder"), text: $details, prompt: .opPrompt(L("report.detailsPlaceholder")), axis: .vertical).lineLimit(3...8)
