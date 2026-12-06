@@ -107,21 +107,15 @@ final class CaptureJourneyUITests: AccessibilityAuditCase {
         settle()
     }
 
-    /// The runner puts the link on the pasteboard; the app reads it only on the Paste tap (iOS may ask).
+    /// The runner puts the link on the clipboard; the system Paste control hands it over on the tap (no prompt).
     private func paste(_ link: String) {
         UIPasteboard.general.string = link
-        Thread.sleep(forTimeInterval: 1)
-        print("CAPTURE-UI runner pasteboard has link: \(UIPasteboard.general.hasStrings)")
+        XCTAssertTrue(UIPasteboard.general.hasStrings, "Runner could not set the clipboard")
         tapReachably(element("capture.paste"))
-        allowPasteIfAsked()
         let field = element("capture.url")
         let filled = expectation(for: NSPredicate(format: "value == %@", link), evaluatedWith: field)
-        if XCTWaiter.wait(for: [filled], timeout: 5) != .completed {
-            print("CAPTURE-UI paste did not fill the field (value=\(String(describing: field.value))); typing instead")
-            tapReachably(field)
-            field.typeText(link)
-            dismissKeyboard()
-        }
+        XCTAssertEqual(XCTWaiter.wait(for: [filled], timeout: 10), .completed,
+                       "Paste did not fill the field (value=\(String(describing: field.value)))")
     }
 
     /// Continue on another device: link + expiry, then Stop sharing. Returns the (now revoked) token.
@@ -355,15 +349,6 @@ final class CaptureJourneyUITests: AccessibilityAuditCase {
         let a = XCTAttachment(string: target.debugDescription); a.name = name; a.lifetime = .keepAlways; add(a)
         print("CAPTURE-UI tree \(name):\n\(target.debugDescription.prefix(6000))")
         shot("debug-\(name.replacingOccurrences(of: " ", with: "-"))")
-    }
-
-    private func allowPasteIfAsked() {
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for alert in [app.alerts.firstMatch, springboard.alerts.firstMatch] where alert.waitForExistence(timeout: 3) {
-            let allow = alert.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Permitir' OR label BEGINSWITH 'Allow'")).firstMatch
-            (allow.exists ? allow : alert.buttons.element(boundBy: max(0, alert.buttons.count - 1))).tap()
-            return
-        }
     }
 
     private func dismissSystemAlert() {
