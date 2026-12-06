@@ -79,8 +79,8 @@ extension APIClient {
     }
     func workflowRuns() async throws -> [WorkflowRun] { try await send(.get, "/api/v1/concierge/runs", as: WorkflowRunsResponse.self).runs }
     func workflowRun(_ id: String) async throws -> WorkflowRun { try await send(.get, "/api/v1/concierge/runs/\(id)", as: WorkflowRunResponse.self).run }
-    func confirmWorkflow(_ id: String, steps: [Int]?) async throws -> WorkflowRunResponse {
-        try await send(.post, "/api/v1/concierge/runs/\(id)/confirm", body: WorkflowConfirmBody(steps: steps))
+    func confirmWorkflow(_ id: String, steps: [Int]?, digest: String?) async throws -> WorkflowRunResponse {
+        try await send(.post, "/api/v1/concierge/runs/\(id)/confirm", body: WorkflowConfirmBody(steps: steps, digest: digest))
     }
     func resumeWorkflow(_ id: String) async throws -> WorkflowRunResponse { try await send(.post, "/api/v1/concierge/runs/\(id)/resume") }
     func cancelWorkflow(_ id: String) async throws -> WorkflowCancelResponse { try await send(.post, "/api/v1/concierge/runs/\(id)/cancel") }

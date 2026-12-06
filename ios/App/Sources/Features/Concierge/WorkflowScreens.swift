@@ -313,7 +313,7 @@ struct WorkflowRunScreen: View {
                         }
                     }
                 }
-                Button { Task { await confirm(proposals) } } label: {
+                Button { Task { await confirm(proposals, digest: r.confirmDigest) } } label: {
                     HStack { if working { ProgressView() }; Text(L("workflow.confirm")) }.frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.opPrimary)
@@ -384,11 +384,11 @@ struct WorkflowRunScreen: View {
 
     // MARK: Actions
 
-    private func confirm(_ proposals: [WorkflowProposal]) async {
+    private func confirm(_ proposals: [WorkflowProposal], digest: String?) async {
         working = true; actionError = nil; defer { working = false }
         let chosen = proposals.map(\.seq).filter { !deselected.contains($0) }
         do {
-            let r = try await app.api.confirmWorkflow(runId, steps: chosen.count == proposals.count ? nil : chosen)
+            let r = try await app.api.confirmWorkflow(runId, steps: chosen.count == proposals.count ? nil : chosen, digest: digest)
             returnedOnce = r.returnedOnce
             state = .loaded(r.run)
             await load()
