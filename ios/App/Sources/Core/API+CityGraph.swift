@@ -42,6 +42,11 @@ extension APIClient {
 
     // MARK: Shared plans (members only)
     func planDetail(_ id: String) async throws -> PlanDetailResponse { try await send(.get, "/api/v1/plans/\(id)") }
+    func planChanges(_ id: String) async throws -> [PlanSourceChange] { try await send(.get, "/api/v1/plans/\(id)/changes", as: PlanChangesResponse.self).changes }
+    func planRecoveryReceipts(_ id: String) async throws -> [PlanRecoveryReceipt] { try await send(.get, "/api/v1/plans/\(id)/recovery", as: PlanRecoveryReceiptsResponse.self).receipts }
+    func markPlanChangesSeen(_ id: String, itemIds: [String]) async throws {
+        _ = try await send(.post, "/api/v1/plans/\(id)/changes/seen", body: PlanChangesSeenBody(itemIds: itemIds), as: PlanChangesSeenResponse.self)
+    }
     func addPlanNote(planId: String, note: String) async throws {
         _ = try await send(.post, "/api/v1/plans/\(planId)/items", body: PlanItemBody(kind: "note", refId: nil, note: note), as: CreatedResponse.self)
     }

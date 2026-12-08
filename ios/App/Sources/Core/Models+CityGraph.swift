@@ -330,6 +330,7 @@ struct PlanInfo: Decodable, Hashable, Sendable {
     let cityId: String?
     let byAssistant: Bool?
     let timezone: String?
+    let revision: Int?
 }
 
 struct PlanItem: Decodable, Hashable, Identifiable, Sendable {
@@ -417,6 +418,36 @@ struct InvitePreview: Decodable, Hashable, Sendable { let state: String; let pla
 struct PlanJoinResponse: Decodable, Sendable { let planId: String; let joined: Bool? }
 struct PlanVoteResponse: Decodable, Sendable { let score: Int; let up: Int; let down: Int; let myVote: Int? }
 struct PlanMeResponse: Decodable, Sendable { let me: PlanMemberPrefs? }
+
+// MARK: Change recovery (OP-EVO-2026-12-08-01 §2.3): source diff since last viewed, confirmed receipts.
+struct PlanFieldChange: Decodable, Hashable, Sendable { let field: String; let before: JSONValue?; let after: JSONValue? }
+struct PlanSourceChange: Decodable, Hashable, Identifiable, Sendable {
+    let itemId: String
+    let title: String?
+    let status: String?
+    let fromRevision: Int
+    let toRevision: Int
+    let changedAt: String?
+    let changes: [PlanFieldChange]
+    let sourceUrl: String?
+    var id: String { itemId }
+}
+struct PlanChangesResponse: Decodable, Sendable { let changes: [PlanSourceChange] }
+struct PlanRecoveryBuffer: Decodable, Hashable, Sendable { let from: Int; let to: Int }
+struct PlanRecoveryReplaced: Decodable, Hashable, Sendable { let itemId: String; let fromTitle: String?; let toTitle: String }
+struct PlanRecoveryReceipt: Decodable, Hashable, Identifiable, Sendable {
+    let recoveryId: String
+    let planRevision: Int
+    let previousRevision: Int
+    let confirmedAt: String
+    let buffer: PlanRecoveryBuffer?
+    let replaced: [PlanRecoveryReplaced]
+    let removedTitles: [String?]
+    var id: String { recoveryId }
+}
+struct PlanRecoveryReceiptsResponse: Decodable, Sendable { let receipts: [PlanRecoveryReceipt] }
+struct PlanChangesSeenBody: Encodable { let itemIds: [String] }
+struct PlanChangesSeenResponse: Decodable, Sendable { let marked: Int }
 
 struct PlanVoteBody: Encodable { let value: Int }
 struct PlanInviteBody: Encodable { let expiresInHours: Int; let maxUses: Int }

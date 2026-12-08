@@ -83,6 +83,7 @@ struct PlanDetailScreen: View {
             Section { Text(L("plan.invited.message")).font(OP.F.sub) }
         } else {
             NextStopSection(detail: d, offline: offline)
+            PlanRecoverySection(planId: planId, isOwner: d.role == "owner", revision: d.plan.revision ?? 1, offline: offline)
             FormSection(L("plan.items")) {
                 if d.items.isEmpty { Text(L("plan.items.empty")).font(OP.F.sub).foregroundStyle(OP.C.sub) }
                 ForEach(d.items) { item in itemRow(item, d) }
