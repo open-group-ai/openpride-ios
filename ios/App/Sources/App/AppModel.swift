@@ -31,6 +31,8 @@ final class AppModel {
     private(set) var followsEpoch = 0
     /// Temporary files holding private data (data export). Deleted on sign-out.
     var privateTempFiles: [URL] = []
+    /// Plan items already written to the calendar this session (opaque ids + start), to avoid duplicates on rerun.
+    var calendarAdded: Set<String> = []
 
     var isSignedIn: Bool { user != nil }
 
@@ -123,6 +125,7 @@ final class AppModel {
         showWelcome = false
         for url in privateTempFiles { try? FileManager.default.removeItem(at: url) }
         privateTempFiles.removeAll()
+        calendarAdded.removeAll()
         homePath = NavigationPath(); discoverPath = NavigationPath(); communityPath = NavigationPath()
         newsPath = NavigationPath(); myLifePath = NavigationPath()
         URLCache.shared.removeAllCachedResponses()
