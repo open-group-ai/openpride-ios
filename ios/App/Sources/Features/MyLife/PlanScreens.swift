@@ -16,6 +16,9 @@ struct PlanDetailScreen: View {
     @State private var icsFile: URL?
     @State private var working = false
     @State private var calendarOutcome: CalendarWriter.Outcome?
+    @State private var offline = false                     // last refresh failed for lack of network
+    @State private var connectivity = Connectivity()
+    @State private var loadedEpoch: Int?
 
     var body: some View {
         MemberOnly {
@@ -23,16 +26,26 @@ struct PlanDetailScreen: View {
                 switch state {
                 case .idle, .loading: LoadingView()
                 case .failed(let e): ErrorStateView(error: e, retry: load)
-                case .loaded(let d): content(d)
+                case .loaded(let d):
+                    if offline && !DayItinerary.offlineUsable(stops: DayItinerary.stops(d.items, planTimeZone: d.plan.timezone, now: .now), checkedAt: OPJSON.date(d.checkedAt), now: .now) {
+                        Section { Label(L("day.offlineExpired"), systemImage: "wifi.slash").font(OP.F.sub) }
+                    } else {
+                        content(d)
+                    }
                 }
             }
             .opReadableListWidth()
-            .task(id: app.sessionEpoch) { await load() }
+            .task(id: app.sessionEpoch) {
+                // A different session (sign-out, account switch, deletion) never sees the previous copy.
+                if loadedEpoch != app.sessionEpoch { state = .idle; offline = false; loadedEpoch = app.sessionEpoch }
+                await load()
+            }
             .refreshable { await load() }
+            .onChange(of: connectivity.online) { _, now in if now && offline { Task { await load() } } }
             .toolbar {
                 if let d = state.value, d.role != "invited" {
                     ToolbarItem(placement: .primaryAction) {
-                        Button { showAddNote = true } label: { Image(systemName: "plus") }.accessibilityLabel(L("plan.addNote"))
+                        Button { showAddNote = true } label: { Image(systemName: "plus") }.accessibilityLabel(L("plan.addNote")).disabled(offline)
                     }
                 }
             }
@@ -69,6 +82,7 @@ struct PlanDetailScreen: View {
         if d.role == "invited" {
             Section { Text(L("plan.invited.message")).font(OP.F.sub) }
         } else {
+            NextStopSection(detail: d, offline: offline)
             FormSection(L("plan.items")) {
                 if d.items.isEmpty { Text(L("plan.items.empty")).font(OP.F.sub).foregroundStyle(OP.C.sub) }
                 ForEach(d.items) { item in itemRow(item, d) }
@@ -114,6 +128,7 @@ struct PlanDetailScreen: View {
                 Text(Lf("plan.score", i.score ?? 0)).font(OP.F.caption).foregroundStyle(OP.C.sub)
             }
             .buttonStyle(.borderless)
+            .disabled(offline)
         }
         .padding(.vertical, OP.S.xxs)
         .swipeActions {
@@ -225,9 +240,13 @@ struct PlanDetailScreen: View {
 
     private func load() async {
         if state.value == nil { state = .loading }
-        do { state = .loaded(try await app.api.planDetail(planId)) }
+        do { state = .loaded(try await app.api.planDetail(planId)); offline = false }
         catch is CancellationError {}
-        catch { state = .failed(error.asAPIError) }
+        catch {
+            let e = error.asAPIError
+            // Keep the copy already in memory when only the network is missing; access errors still clear it.
+            if case .offline = e, state.value != nil { offline = true } else { state = .failed(e); offline = false }
+        }
     }
 }
 
