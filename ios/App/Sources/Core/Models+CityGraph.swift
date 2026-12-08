@@ -329,6 +329,7 @@ struct PlanInfo: Decodable, Hashable, Sendable {
     let endsOn: String?
     let cityId: String?
     let byAssistant: Bool?
+    let timezone: String?
 }
 
 struct PlanItem: Decodable, Hashable, Identifiable, Sendable {
@@ -354,6 +355,9 @@ struct PlanItem: Decodable, Hashable, Identifiable, Sendable {
     let placeAddress: String?
     let placeKind: String?
     let placeAccessibility: JSONValue?
+    let timezone: String?
+    let lastVerifiedAt: String?
+    let continuity: PlanItemContinuity?
     var score: Int?
     var up: Int?
     var down: Int?
@@ -400,7 +404,11 @@ struct PlanDetailResponse: Decodable, Sendable {
     let items: [PlanItem]
     let members: [PlanParticipant]
     let invites: [PlanInvite]?
+    let checkedAt: String?
 }
+
+/// Continuity state from the plan API (ok, changed, cancelled, stale, past, unavailable).
+struct PlanItemContinuity: Decodable, Hashable, Sendable { let state: String? }
 
 struct PlanInvitesResponse: Decodable { let invites: [PlanInvite] }
 struct InviteCreated: Decodable, Hashable, Sendable { let id: String; let token: String; let url: String; let expiresAt: String?; let maxUses: Int? }
