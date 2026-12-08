@@ -233,9 +233,15 @@ struct PlanDetailScreen: View {
     /// Write-only calendar access, requested only after the member confirms. Untimed items are skipped.
     private func addToCalendar() async {
         guard let d = state.value else { return }
-        let fields = d.items.compactMap { CalendarExport.fields(for: $0, webURL: app.environment.web) }
+        let timed = d.items.compactMap { i in
+            CalendarExport.fields(for: i, planTimeZone: d.plan.timezone, webURL: app.environment.web).flatMap { f in CalendarWriter.key(planId: planId, item: i).map { ($0, f) } }
+        }
+        let fresh = timed.filter { !app.calendarAdded.contains($0.0) }
+        if !timed.isEmpty && fresh.isEmpty { calendarOutcome = .alreadyAdded; return }
         working = true; defer { working = false }
-        calendarOutcome = await CalendarWriter.add(fields)
+        let outcome = await CalendarWriter.add(fresh.map(\.1))
+        if case .added = outcome { app.calendarAdded.formUnion(fresh.map(\.0)) }
+        calendarOutcome = outcome
     }
 
     private func load() async {

@@ -63,10 +63,26 @@ final class CalendarExportTests: XCTestCase {
         XCTAssertEqual(f[0].title, "Pride Picnic")
         XCTAssertEqual(f[0].url?.absoluteString, "https://dev.openpride.run/events/pride-picnic")
         XCTAssertEqual(f[0].location, "Parque, Lisboa")
-        XCTAssertEqual(f[0].notes, "Bring snacks")
+        XCTAssertNil(f[0].notes, "plan notes never go to a third-party calendar")
         XCTAssertEqual(f[1].url?.absoluteString, "https://dev.openpride.run/places/cafe-rosa")
         XCTAssertEqual(f[1].endDate.timeIntervalSince(f[1].startDate), 3600)
         XCTAssertEqual(f[1].location, "Rua B 2")
+    }
+
+    func testPlanItemsUseEventZoneSkipCancelledAndKeyReruns() throws {
+        let items = try OPJSON.decoder().decode([PlanItem].self, from: Data(#"""
+        [{"id":"a","kind":"event","title":"Tokyo","event_starts_at":"2027-06-20T10:00:00Z","timezone":"Asia/Tokyo"},
+         {"id":"b","kind":"place","title":"Bar","starts_at":"2027-06-20T20:00:00Z"},
+         {"id":"c","kind":"event","title":"Gone","event_starts_at":"2027-06-20T21:00:00Z","event_status":"cancelled"},
+         {"id":"d","kind":"event","title":"Moved","event_starts_at":"2027-06-20T22:00:00Z","continuity":{"state":"unavailable"}}]
+        """#.utf8))
+        let f = items.compactMap { CalendarExport.fields(for: $0, planTimeZone: "Europe/Lisbon", webURL: web) }
+        XCTAssertEqual(f.map(\.title), ["Tokyo", "Bar"])
+        XCTAssertEqual(f[0].timeZone?.identifier, "Asia/Tokyo")
+        XCTAssertEqual(f[1].timeZone?.identifier, "Europe/Lisbon")
+        let k1 = CalendarWriter.key(planId: "p", item: items[0])
+        XCTAssertEqual(k1, CalendarWriter.key(planId: "p", item: items[0]))
+        XCTAssertNotEqual(k1, CalendarWriter.key(planId: "p", item: items[1]))
     }
 
     func testApplyWritesEveryFieldOntoEKEvent() throws {

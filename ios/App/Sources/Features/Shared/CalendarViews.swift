@@ -26,6 +26,7 @@ private struct CalendarOutcomeAlert: ViewModifier {
     private var title: String {
         switch outcome {
         case .added: L("calendar.added.title")
+        case .alreadyAdded: L("plan.calendar.already.title")
         case .denied: L("calendar.denied.title")
         case .nothingToAdd: L("plan.calendar.noTimes")
         case .failed, .none: L("calendar.failed.title")
@@ -35,6 +36,7 @@ private struct CalendarOutcomeAlert: ViewModifier {
     private var message: String {
         switch outcome {
         case .added(let n): Lf("plan.calendar.added", n)
+        case .alreadyAdded: L("plan.calendar.already.message")
         case .denied: L("calendar.denied.message")
         case .nothingToAdd: ""
         case .failed(let reason): Lf("calendar.failed.message %@", reason)

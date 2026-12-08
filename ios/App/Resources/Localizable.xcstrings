@@ -21821,6 +21821,52 @@
           }
         }
       }
+    },
+    "plan.calendar.already.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já está no teu calendário"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in your calendar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya está en tu calendario"
+          }
+        }
+      }
+    },
+    "plan.calendar.already.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estes itens já foram adicionados neste dispositivo. Se o plano mudar, exporta o ficheiro .ics para os atualizar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These items were already added on this device. If the plan changes, export the .ics file to update them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estos elementos ya se añadieron en este dispositivo. Si el plan cambia, exporta el archivo .ics para actualizarlos."
+          }
+        }
+      }
     }
   }
 }

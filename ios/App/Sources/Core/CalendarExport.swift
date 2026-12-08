@@ -35,19 +35,23 @@ enum CalendarExport {
         )
     }
 
-    /// Plan item → calendar fields. Nil for untimed items (notes and places without a time).
-    static func fields(for i: PlanItem, webURL: (String) -> URL) -> CalendarEventFields? {
+    /// Plan item → calendar fields. Nil for untimed items (notes and places without a time) and for cancelled
+    /// or unavailable stops. Plan notes are never copied: in a group plan they may be another member's words,
+    /// and third-party calendars stay free of private group content (matches the server .ics).
+    /// The time zone is the event's own, else the plan's, so the entry does not float with the device zone.
+    static func fields(for i: PlanItem, planTimeZone: String? = nil, webURL: (String) -> URL) -> CalendarEventFields? {
         guard let start = i.start else { return nil }
+        if i.eventStatus == "cancelled" || i.continuity?.state == "cancelled" || i.continuity?.state == "unavailable" { return nil }
         var url: URL?
         if let slug = i.slug, i.kind != "note" { url = webURL(i.kind == "event" ? "/events/\(slug)" : "/places/\(slug)") }
         return CalendarEventFields(
             title: i.displayTitle,
             startDate: start,
             endDate: end(start: start, end: i.end),
-            timeZone: nil,
+            timeZone: (i.timezone?.nilIfEmpty ?? planTimeZone).flatMap(TimeZone.init(identifier:)),
             location: i.location,
             url: url,
-            notes: i.kind == "note" ? nil : notes(i.note?.nilIfEmpty, organizer: nil)
+            notes: nil
         )
     }
 
@@ -77,7 +81,14 @@ enum CalendarExport {
 /// Saves events with write-only calendar access, requested only when the member asks.
 @MainActor
 enum CalendarWriter {
-    enum Outcome: Equatable { case added(Int), denied, nothingToAdd, failed(String) }
+    enum Outcome: Equatable { case added(Int), alreadyAdded, denied, nothingToAdd, failed(String) }
+
+    /// Write-only access cannot read events back, so reruns are de-duplicated by a key per item and start time
+    /// remembered in memory for this signed-in session (cleared by `AppModel.wipeLocalSession`).
+    nonisolated static func key(planId: String, item: PlanItem) -> String? {
+        guard let s = item.start else { return nil }
+        return "\(planId)/\(item.id)/\(Int(s.timeIntervalSince1970))"
+    }
 
     static func add(_ items: [CalendarEventFields], store: EKEventStore = EKEventStore()) async -> Outcome {
         guard !items.isEmpty else { return .nothingToAdd }
