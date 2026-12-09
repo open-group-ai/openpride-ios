@@ -126,6 +126,8 @@ struct Event: Codable, Hashable, Sendable, Identifiable {
     let volunteerShiftCap: Int?
     let staleUnlisted: Bool?
     let alsoListedBy: [EventListingSource]?
+    /// "Before you go" practical details (detail only; absent when switched off).
+    let practical: PracticalSummary?
 
     var startDate: Date? { OPJSON.date(startsAt) }
     var endDate: Date? { OPJSON.date(endsAt) }
