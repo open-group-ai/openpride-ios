@@ -171,6 +171,7 @@ final class AttendanceTests: XCTestCase {
         XCTAssertEqual(r, .stale(nil))
     }
 
+    @MainActor
     func testOtherConflictsAndUnavailableOptionsThrow() async {
         MockURLProtocol.stub("/api/v1/me/event-options/\(eventId)", status: 409, json: #"{"error":"conflict"}"#)
         do { _ = try await api().setEventChoice(eventId: eventId, mode: .online, current: nil); XCTFail("expected throw") }
