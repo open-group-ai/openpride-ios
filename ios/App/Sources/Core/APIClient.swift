@@ -73,6 +73,8 @@ final class APIClient: @unchecked Sendable {
         req.httpShouldHandleCookies = false
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue(preferredLocale(), forHTTPHeaderField: "Accept-Language")
+        // The app never sends the member's location; the API must not require or infer one (spec §3).
+        req.setValue("optional", forHTTPHeaderField: "x-op-geo")
         if let cookie = credentials.cookieValue, !cookie.isEmpty {
             req.setValue("\(credentials.cookieName)=\(cookie)", forHTTPHeaderField: "Cookie")
         }
