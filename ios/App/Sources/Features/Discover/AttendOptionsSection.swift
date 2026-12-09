@@ -124,6 +124,9 @@ struct AttendOptionsSection: View {
                 InlineError(error: problem)
             }
         }
+        // A container, so the identifier stays on the group: on the bare VStack it replaced the identifiers of
+        // its children (the Clear button was exposed as "event.attend.picker", not "event.attend.clear").
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("event.attend.picker")
     }
 
