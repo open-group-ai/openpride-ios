@@ -105,6 +105,11 @@ struct EventDetailScreen: View {
             if let s = e.summary, !s.isEmpty { Text(s).font(OP.F.bodyBold) }
             if let desc = e.description, !desc.isEmpty { Text(desc).font(OP.F.body).foregroundStyle(OP.C.ink) }
 
+            // Absent (switched off) or empty → nothing is shown.
+            if let p = e.practical, !p.isEmpty {
+                BeforeYouGoSection(practical: p) { safari = IdentifiableURL(url: $0) }
+            }
+
             if let roles = d.volunteerRoles, !roles.isEmpty {
                 SectionHeader(title: L("event.volunteer"))
                 Text(Self.volunteerNote(e)).font(OP.F.sub).foregroundStyle(OP.C.sub)
