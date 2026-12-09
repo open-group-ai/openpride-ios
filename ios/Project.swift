@@ -75,6 +75,7 @@ let project = Project(
                 "App/Sources/Core/KeychainStore.swift",
                 "App/Sources/Core/AppEnvironment.swift",
                 "App/Sources/Core/ShareCapture.swift",
+                "App/Sources/Core/LinkPolicy.swift",
             ],
             resources: ["ShareExtension/Resources/**"],
             settings: .settings(

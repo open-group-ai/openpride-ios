@@ -97,6 +97,7 @@ struct ShareView: View {
     static func failure(_ code: String?) -> String {
         switch code {
         case "offline": String(localized: "share.failed.offline")
+        case "meeting_link": String(localized: "share.failed.meetingLink")
         case "not_https", "private_url", "invalid_url", "unsupported_url": String(localized: "share.failed.link")
         case "capture_disabled": String(localized: "share.failed.disabled")
         default: String(localized: "share.failed.generic")

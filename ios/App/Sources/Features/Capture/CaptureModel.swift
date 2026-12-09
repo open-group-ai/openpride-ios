@@ -38,6 +38,11 @@ final class CaptureModel {
     func runCheck(_ api: APIClient) async {
         let raw = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty else { return }
+        // Link policy v1: room links, passcodes and credentials are refused here and never sent to the API.
+        if let code = LinkPolicy.captureRefusal(raw) {
+            check = nil; notice = nil; error = .invalid(code)
+            return
+        }
         busy = true; error = nil; notice = nil; check = nil
         defer { busy = false }
         do { check = try await api.checkCapture(url: raw) }
