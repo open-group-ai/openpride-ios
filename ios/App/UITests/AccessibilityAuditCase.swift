@@ -29,7 +29,8 @@ class AccessibilityAuditCase: XCTestCase {
 
     /// Launches the Debug app against the dev API. `signedOut` signs out a session left in the simulator
     /// keychain; the signed-in tests relaunch with it off to keep their account's session.
-    func launch(largeText: Bool, signedOut: Bool = true, arguments: [String] = []) {
+    /// `textSize` overrides the accessibility size used when `largeText` is on (default AX XL).
+    func launch(largeText: Bool, signedOut: Bool = true, textSize: String? = nil, arguments: [String] = []) {
         self.largeText = largeText
         app = XCUIApplication()
         // Portuguese (the default language, and the longest strings) keeps runs comparable.
@@ -37,7 +38,7 @@ class AccessibilityAuditCase: XCTestCase {
         // Never production: the tests create and delete synthetic accounts.
         app.launchArguments += ["-OPEnvironment", "dev"]
         if largeText {
-            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize ?? "UICTContentSizeCategoryAccessibilityXL"]
         }
         app.launchArguments += arguments
         app.launch()
