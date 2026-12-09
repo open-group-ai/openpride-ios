@@ -105,6 +105,9 @@ struct EventDetailScreen: View {
             if let s = e.summary, !s.isEmpty { Text(s).font(OP.F.bodyBold) }
             if let desc = e.description, !desc.isEmpty { Text(desc).font(OP.F.body).foregroundStyle(OP.C.ink) }
 
+            // Ways to attend: hidden when the format is unknown, or for a plain in-person event without options.
+            AttendOptionsSection(event: e) { safari = IdentifiableURL(url: $0) }
+
             // Absent (switched off) or empty → nothing is shown.
             if let p = e.practical, !p.isEmpty {
                 BeforeYouGoSection(practical: p) { safari = IdentifiableURL(url: $0) }
