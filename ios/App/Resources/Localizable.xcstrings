@@ -7500,6 +7500,29 @@
         }
       }
     },
+    "error.meeting_link": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isto parece um link para entrar numa reunião (Zoom, Meet, Teams…) ou um link encurtado, por isso não o enviamos. Usa a página pública do evento."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This looks like a meeting join link (Zoom, Meet, Teams…) or a shortened link, so we will not send it. Use the public event page instead."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parece un enlace para entrar en una reunión (Zoom, Meet, Teams…) o un enlace acortado, así que no lo enviamos. Usa la página pública del evento."
+          }
+        }
+      }
+    },
     "error.rate_limited": {
       "extractionState": "manual",
       "localizations": {

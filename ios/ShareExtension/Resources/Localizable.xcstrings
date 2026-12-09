@@ -93,6 +93,29 @@
         }
       }
     },
+    "share.failed.meetingLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting join links and shortened links are not saved, and nothing was sent. Share the public event page instead."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No guardamos enlaces para entrar en reuniones ni enlaces acortados, y no se ha enviado nada. Comparte la página pública del evento."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não guardamos links para entrar em reuniões nem links encurtados, e nada foi enviado. Partilha a página pública do evento."
+          }
+        }
+      }
+    },
     "share.failed.offline": {
       "extractionState": "manual",
       "localizations": {

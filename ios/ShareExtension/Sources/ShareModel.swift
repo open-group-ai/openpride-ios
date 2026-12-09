@@ -18,6 +18,8 @@ final class ShareModel {
     func run(items: [NSExtensionItem]) async {
         let values = await Self.sharedValues(items)
         guard let link = ShareCapture.link(from: values) else { phase = .noLink; return }
+        // Link policy v1: a room link or a link with credentials is refused here and never sent.
+        if let code = LinkPolicy.captureRefusal(link) { phase = .failed(code: code); return }
         self.link = link
         // The session is only readable when the app shares it (Debug/simulator builds today).
         guard let group = SharedSession.accessGroup() else { phase = .signIn; return }
