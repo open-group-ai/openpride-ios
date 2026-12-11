@@ -6,7 +6,7 @@ Read the canonical Open Group instructions:
 - https://github.com/open-group-ai/prompts/blob/main/CLAUDE.md
 
 Read the product creation specification:
-https://github.com/open-group-ai/openpride/blob/develop/prompts/tasks/pending/2026-12-05-openpride-ai-native-lgbtq-community-lifestyle-platform.md
+https://github.com/open-group-ai/openpride/blob/develop/prompts/tasks/2026-12-05-openpride-ai-native-lgbtq-community-lifestyle-platform.md
 
 ## Product rules
 OpenPride is a global, public, non-adult LGBTQ+ Community & Lifestyle platform. It is not a dating app and must remain isolated from adult applications and data. The native app is a first-class SwiftUI client for the same OpenPride backend and accounts.
