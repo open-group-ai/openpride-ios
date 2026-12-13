@@ -1,0 +1,118 @@
+{
+ "plan": {
+  "id": "f7cf5e32-f8fc-4815-a83d-b3ac34b4480b",
+  "title": "QA weekend",
+  "notes": "",
+  "starts_on": "2026-12-05",
+  "ends_on": "2026-12-06",
+  "city_id": "c7330b4a-305d-4680-9c77-17920c5eae3d",
+  "event_ids": [],
+  "created_by_agent_run": "dac9efa4-5552-4f84-9d52-08e1510c4528",
+  "created_at": "2026-12-05T17:26:14.749Z",
+  "updated_at": "2026-12-05T17:26:14.749Z",
+  "by_assistant": true
+ },
+ "role": "owner",
+ "me": null,
+ "items": [
+  {
+   "id": "4c126c20-e676-40f6-9742-38db3aa34055",
+   "kind": "place",
+   "ref_id": "35634562-35f3-4204-bbd8-133a3397cd02",
+   "note": "",
+   "starts_at": null,
+   "ends_at": null,
+   "position": 0,
+   "created_at": "2026-12-05T17:26:14.749Z",
+   "added_by_me": true,
+   "title": "Demo: Arco Books",
+   "slug": "demo-arco-books",
+   "event_starts_at": null,
+   "event_ends_at": null,
+   "venue_name": null,
+   "city": null,
+   "is_free": null,
+   "cost_min": null,
+   "currency": null,
+   "event_accessibility": null,
+   "ticket_url": null,
+   "source_url": null,
+   "source_kind": null,
+   "event_status": null,
+   "place_address": "Demo address, principe-real",
+   "place_kind": "bookshop",
+   "place_accessibility": {},
+   "score": 0,
+   "up": 0,
+   "down": 0,
+   "my_vote": null
+  },
+  {
+   "id": "2493dd9b-a073-49e2-bd24-2676084ced13",
+   "kind": "place",
+   "ref_id": "ecacf5a8-2cfb-4563-9de0-85144f9259b9",
+   "note": "",
+   "starts_at": null,
+   "ends_at": null,
+   "position": 1,
+   "created_at": "2026-12-05T17:26:14.749Z",
+   "added_by_me": true,
+   "title": "Demo: Community Centre Arroios",
+   "slug": "demo-community-centre-arroios",
+   "event_starts_at": null,
+   "event_ends_at": null,
+   "venue_name": null,
+   "city": null,
+   "is_free": null,
+   "cost_min": null,
+   "currency": null,
+   "event_accessibility": null,
+   "ticket_url": null,
+   "source_url": null,
+   "source_kind": null,
+   "event_status": null,
+   "place_address": "Demo address, arroios",
+   "place_kind": "community_center",
+   "place_accessibility": {
+    "step_free": {
+     "value": true,
+     "evidence": "Demo data: site visit by demo moderator",
+     "checkedAt": "2026-10-02"
+    }
+   },
+   "score": 1,
+   "up": 1,
+   "down": 0,
+   "my_vote": 1
+  }
+ ],
+ "members": [
+  {
+   "self": true,
+   "participant": 0,
+   "display_name": "QA iOS Evo",
+   "account_type": "test",
+   "status": "owner",
+   "is_owner": true
+  },
+  {
+   "self": false,
+   "participant": 1,
+   "display_name": null,
+   "account_type": null,
+   "status": null,
+   "is_owner": false
+  }
+ ],
+ "invites": [
+  {
+   "id": "8a6dcc44-7e52-447c-81cc-66b4039728c9",
+   "expires_at": "2026-12-08T17:26:15.227Z",
+   "revoked_at": null,
+   "max_uses": 10,
+   "uses": 0,
+   "created_at": "2026-12-05T17:26:15.225Z",
+   "state": "ok"
+  }
+ ]
+}

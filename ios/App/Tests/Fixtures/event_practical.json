@@ -1,0 +1,153 @@
+{
+  "event": {
+    "id": "a0547ed4-bb9c-41dc-a3d6-da20027b5d5f",
+    "slug": "demo-queer-book-club",
+    "title": "Demo: Queer book club",
+    "summary": "Demo event for testing RSVPs and waitlists.",
+    "category": "culture",
+    "starts_at": "2026-12-10T18:00:00.000Z",
+    "ends_at": "2026-12-10T21:00:00.000Z",
+    "timezone": "Europe/Lisbon",
+    "venue_name": "Demo venue",
+    "city": "Lisboa",
+    "country": "PT",
+    "lat": 38.72,
+    "lng": -9.14,
+    "status": "published",
+    "visibility": "public",
+    "accessibility": [],
+    "age_suitability": "all",
+    "is_free": true,
+    "cost_min": null,
+    "cost_max": null,
+    "currency": "EUR",
+    "alcohol_free": true,
+    "family_friendly": false,
+    "languages": [],
+    "capacity": 2,
+    "ticket_url": null,
+    "source_url": null,
+    "source_kind": "organizer",
+    "image_url": null,
+    "image_alt": null,
+    "last_verified_at": "2026-12-05T17:01:55.949Z",
+    "is_demo": true,
+    "cancel_reason": null,
+    "rescheduled_from": null,
+    "org_name": "Demo Collective",
+    "org_slug": "demo-collective",
+    "org_verification": "unverified",
+    "going_count": 0,
+    "description": "Demo event for testing RSVPs and waitlists.",
+    "org_id": "0f66557f-04e2-48ba-b448-ae74755f19d5",
+    "volunteer_shift_cap": null,
+    "stale_unlisted": false,
+    "address_private": null,
+    "has_private_address": false,
+    "provenance": {
+      "sourceProvider": "organizer",
+      "sourceId": null,
+      "canonicalUrl": null,
+      "attribution": null,
+      "license": null,
+      "trustStatus": "org_claimed",
+      "verifiedAt": null,
+      "lastCheckedAt": "2026-12-05T17:01:55.949Z",
+      "nextReviewAt": null,
+      "freshness": "fresh"
+    },
+    "also_listed_by": [],
+    "practical": {
+      "fields": [
+        {
+          "field": "step_free",
+          "venue": {
+            "value": true,
+            "evidence": "Demo data: venue accessibility statement",
+            "checkedAt": "2026-11-20"
+          },
+          "note": null,
+          "sourceLabel": null,
+          "sourceUrl": null,
+          "observedAt": null,
+          "value": null,
+          "status": "venue_only"
+        },
+        {
+          "field": "accessible_toilet",
+          "venue": {
+            "value": true,
+            "evidence": "Demo data: venue accessibility statement",
+            "checkedAt": "2026-11-20"
+          },
+          "note": null,
+          "sourceLabel": null,
+          "sourceUrl": null,
+          "observedAt": null,
+          "value": null,
+          "status": "venue_only"
+        },
+        {
+          "field": "seating",
+          "venue": null,
+          "note": null,
+          "sourceLabel": null,
+          "sourceUrl": null,
+          "observedAt": null,
+          "value": null,
+          "status": "unknown"
+        },
+        {
+          "field": "quiet_space",
+          "venue": null,
+          "note": null,
+          "sourceLabel": null,
+          "sourceUrl": null,
+          "observedAt": null,
+          "value": null,
+          "status": "unknown"
+        },
+        {
+          "field": "captions",
+          "venue": null,
+          "note": null,
+          "sourceLabel": null,
+          "sourceUrl": null,
+          "observedAt": null,
+          "value": null,
+          "status": "unknown"
+        },
+        {
+          "field": "sign_language",
+          "venue": null,
+          "note": null,
+          "sourceLabel": null,
+          "sourceUrl": null,
+          "observedAt": null,
+          "value": null,
+          "status": "unknown"
+        }
+      ],
+      "nextAction": {
+        "kind": "organizer",
+        "url": "/organizations/demo-collective"
+      },
+      "counts": {
+        "confirmed": 0,
+        "partial": 0,
+        "not_available": 0,
+        "venue_only": 2,
+        "stale": 0,
+        "conflicting": 0,
+        "unknown": 4
+      }
+    }
+  },
+  "viewer": {
+    "rsvp": null,
+    "isOrganizer": false,
+    "saved": false
+  },
+  "waitlist": 0,
+  "volunteerRoles": []
+}

@@ -1,0 +1,376 @@
+{
+ "run": {
+  "id": "dac9efa4-5552-4f84-9d52-08e1510c4528",
+  "workflow": "plan_with_friends",
+  "state": "completed",
+  "status": "completed",
+  "input": {
+   "city": "Lisboa",
+   "title": "QA weekend"
+  },
+  "output": {
+   "reply": "I found 0 event(s) and 6 place(s) to vote on. Confirm to create the private plan and, if you want, an expiring invite link.",
+   "missing": [],
+   "outcome": "proposed",
+   "findings": {
+    "city": {
+     "id": "c7330b4a-305d-4680-9c77-17920c5eae3d",
+     "name": "Lisboa",
+     "slug": "lisboa",
+     "country": "PT",
+     "is_demo": false,
+     "currency": "EUR",
+     "timezone": "Europe/Lisbon",
+     "launch_status": "development"
+    },
+    "notes": {
+     "prices": "confirmed_by_source_only",
+     "safety": "no_safety_claims",
+     "openingHours": "not_verified",
+     "accessibility": "evidence_backed_only"
+    },
+    "places": [
+     {
+      "id": "35634562-35f3-4204-bbd8-133a3397cd02",
+      "url": "https://dev.openpride.run/places/demo-arco-books",
+      "kind": "bookshop",
+      "name": "Demo: Arco Books",
+      "slug": "demo-arco-books",
+      "address": "Demo address, principe-real",
+      "is_demo": true,
+      "provenance": {
+       "license": "CC0 (synthetic)",
+       "sourceId": null,
+       "freshness": "fresh",
+       "verifiedAt": "2026-11-15T17:23:30.331Z",
+       "attribution": "Demo data — synthetic",
+       "trustStatus": "source_verified",
+       "canonicalUrl": null,
+       "nextReviewAt": "2027-05-14T16:23:30.331Z",
+       "lastCheckedAt": "2026-11-15T17:23:30.331Z",
+       "sourceProvider": "openpride"
+      },
+      "neighborhood": "Príncipe Real",
+      "accessibility": {}
+     }
+    ],
+    "window": {
+     "to": "2026-12-06",
+     "from": "2026-12-05"
+    },
+    "alternatives": []
+   },
+   "proposals": [
+    {
+     "seq": 3,
+     "tool": "plans.create_private",
+     "input": {
+      "items": [
+       {
+        "kind": "place",
+        "note": "",
+        "refId": "35634562-35f3-4204-bbd8-133a3397cd02",
+        "endsAt": null,
+        "startsAt": null
+       },
+       {
+        "kind": "place",
+        "note": "",
+        "refId": "ecacf5a8-2cfb-4563-9de0-85144f9259b9",
+        "endsAt": null,
+        "startsAt": null
+       },
+       {
+        "kind": "place",
+        "note": "",
+        "refId": "1ad68679-361d-43e6-9027-a4c9483b0f3c",
+        "endsAt": null,
+        "startsAt": null
+       },
+       {
+        "kind": "place",
+        "note": "",
+        "refId": "3d120e35-4352-4bc4-84f4-2e7139c5a981",
+        "endsAt": null,
+        "startsAt": null
+       }
+      ],
+      "notes": "",
+      "title": "QA weekend",
+      "cityId": "c7330b4a-305d-4680-9c77-17920c5eae3d",
+      "endsOn": "2026-12-06",
+      "startsOn": "2026-12-05"
+     },
+     "label": "QA weekend",
+     "scope": "plan:write",
+     "provider": "openpride",
+     "requiresConfirmation": true
+    },
+    {
+     "seq": 4,
+     "tool": "plans.create_invite_link",
+     "input": {
+      "planId": "$step:3.planId",
+      "maxUses": 10,
+      "expiresInHours": 72
+     },
+     "label": "Create invite link",
+     "scope": "plan:invite",
+     "provider": "openpride",
+     "requiresConfirmation": true
+    }
+   ]
+  },
+  "receipt": {
+   "final": "completed",
+   "actions": [
+    {
+     "at": "2026-12-05T17:26:14.749Z",
+     "seq": 3,
+     "tool": "plans.create_private",
+     "error": null,
+     "state": "succeeded",
+     "result": {
+      "url": "https://dev.openpride.run/me/plans/f7cf5e32-f8fc-4815-a83d-b3ac34b4480b",
+      "items": 4,
+      "planId": "f7cf5e32-f8fc-4815-a83d-b3ac34b4480b",
+      "skipped": 0,
+      "calendarUrl": "https://dev.openpride.run/api/v1/plans/f7cf5e32-f8fc-4815-a83d-b3ac34b4480b/calendar.ics"
+     },
+     "attempts": 1,
+     "provider": "openpride",
+     "verification": {
+      "ok": true,
+      "evidence": {
+       "owned": true,
+       "planId": "f7cf5e32-f8fc-4815-a83d-b3ac34b4480b",
+       "sharedWith": 0,
+       "itemsStored": 4
+      }
+     }
+    },
+    {
+     "at": "2026-12-05T17:26:15.225Z",
+     "seq": 4,
+     "tool": "plans.create_invite_link",
+     "error": null,
+     "state": "succeeded",
+     "result": {
+      "url": "[returned_once]",
+      "token": "[returned_once]",
+      "maxUses": 10,
+      "inviteId": "8a6dcc44-7e52-447c-81cc-66b4039728c9",
+      "expiresAt": "2026-12-08T17:26:15.227Z"
+     },
+     "attempts": 1,
+     "provider": "openpride",
+     "verification": {
+      "ok": true,
+      "evidence": {
+       "state": "ok",
+       "inviteId": "8a6dcc44-7e52-447c-81cc-66b4039728c9",
+       "expiresAt": "2026-12-08T17:26:15.227Z"
+      }
+     }
+    }
+   ],
+   "workflow": "plan_with_friends",
+   "generatedAt": "2026-12-05T17:26:16.030Z",
+   "authorization": {
+    "method": "explicit_member_confirmation",
+    "userId": "3ff3827f-115c-4988-a8cc-90e516795124",
+    "confirmedAt": "2026-12-05T17:26:14.308Z"
+   }
+  },
+  "error": null,
+  "attempts": 1,
+  "max_attempts": 3,
+  "budget": {
+   "maxAiCalls": 2,
+   "maxToolCalls": 20
+  },
+  "usage": {
+   "aiCalls": 0,
+   "toolCalls": 5
+  },
+  "idempotency_key": null,
+  "confirmed_at": "2026-12-05T17:26:14.308Z",
+  "cancel_requested_at": null,
+  "created_at": "2026-12-05T17:25:52.574Z",
+  "updated_at": "2026-12-05T17:26:16.030Z",
+  "steps": [
+   {
+    "seq": 0,
+    "phase": "plan",
+    "tool": "city.resolve",
+    "state": "succeeded",
+    "requires_confirmation": false,
+    "input": {
+     "city": "Lisboa"
+    },
+    "output": {
+     "city": {
+      "id": "c7330b4a-305d-4680-9c77-17920c5eae3d",
+      "name": "Lisboa",
+      "slug": "lisboa",
+      "country": "PT",
+      "is_demo": false,
+      "currency": "EUR",
+      "timezone": "Europe/Lisbon",
+      "launch_status": "development"
+     }
+    },
+    "attempts": 1,
+    "error": null,
+    "started_at": "2026-12-05T17:25:53.035Z",
+    "finished_at": "2026-12-05T17:25:53.421Z"
+   },
+   {
+    "seq": 1,
+    "phase": "plan",
+    "tool": "city.search_events",
+    "state": "succeeded",
+    "requires_confirmation": false,
+    "input": {
+     "to": "2026-12-06T23:59:59.999Z",
+     "city": "Lisboa",
+     "from": "2026-12-05T00:00:00.000Z",
+     "limit": 10,
+     "budgetMax": null
+    },
+    "output": {
+     "events": {
+      "ids": [],
+      "count": 0
+     }
+    },
+    "attempts": 1,
+    "error": null,
+    "started_at": "2026-12-05T17:25:53.884Z",
+    "finished_at": "2026-12-05T17:25:54.164Z"
+   },
+   {
+    "seq": 2,
+    "phase": "plan",
+    "tool": "city.search_places",
+    "state": "succeeded",
+    "requires_confirmation": false,
+    "input": {
+     "limit": 6,
+     "cityId": "c7330b4a-305d-4680-9c77-17920c5eae3d"
+    },
+    "output": {
+     "places": {
+      "ids": [
+       "35634562-35f3-4204-bbd8-133a3397cd02",
+       "ecacf5a8-2cfb-4563-9de0-85144f9259b9",
+       "1ad68679-361d-43e6-9027-a4c9483b0f3c",
+       "3d120e35-4352-4bc4-84f4-2e7139c5a981",
+       "3f8768c1-d0d5-4685-a294-588692a4db87",
+       "2bdd13a4-472f-4eae-a46b-c83c96837470"
+      ],
+      "count": 6
+     }
+    },
+    "attempts": 1,
+    "error": null,
+    "started_at": "2026-12-05T17:25:54.479Z",
+    "finished_at": "2026-12-05T17:25:54.899Z"
+   },
+   {
+    "seq": 3,
+    "phase": "execute",
+    "tool": "plans.create_private",
+    "state": "succeeded",
+    "requires_confirmation": true,
+    "input": {
+     "items": [
+      {
+       "kind": "place",
+       "note": "",
+       "refId": "35634562-35f3-4204-bbd8-133a3397cd02",
+       "endsAt": null,
+       "startsAt": null
+      },
+      {
+       "kind": "place",
+       "note": "",
+       "refId": "ecacf5a8-2cfb-4563-9de0-85144f9259b9",
+       "endsAt": null,
+       "startsAt": null
+      },
+      {
+       "kind": "place",
+       "note": "",
+       "refId": "1ad68679-361d-43e6-9027-a4c9483b0f3c",
+       "endsAt": null,
+       "startsAt": null
+      },
+      {
+       "kind": "place",
+       "note": "",
+       "refId": "3d120e35-4352-4bc4-84f4-2e7139c5a981",
+       "endsAt": null,
+       "startsAt": null
+      }
+     ],
+     "notes": "",
+     "title": "QA weekend",
+     "cityId": "c7330b4a-305d-4680-9c77-17920c5eae3d",
+     "endsOn": "2026-12-06",
+     "startsOn": "2026-12-05"
+    },
+    "output": {
+     "url": "https://dev.openpride.run/me/plans/f7cf5e32-f8fc-4815-a83d-b3ac34b4480b",
+     "items": 4,
+     "planId": "f7cf5e32-f8fc-4815-a83d-b3ac34b4480b",
+     "skipped": 0,
+     "calendarUrl": "https://dev.openpride.run/api/v1/plans/f7cf5e32-f8fc-4815-a83d-b3ac34b4480b/calendar.ics"
+    },
+    "attempts": 1,
+    "error": null,
+    "started_at": "2026-12-05T17:26:14.749Z",
+    "finished_at": "2026-12-05T17:26:14.749Z"
+   },
+   {
+    "seq": 4,
+    "phase": "execute",
+    "tool": "plans.create_invite_link",
+    "state": "succeeded",
+    "requires_confirmation": true,
+    "input": {
+     "planId": "f7cf5e32-f8fc-4815-a83d-b3ac34b4480b",
+     "maxUses": 10,
+     "expiresInHours": 72
+    },
+    "output": {
+     "url": "[returned_once]",
+     "token": "[returned_once]",
+     "maxUses": 10,
+     "inviteId": "8a6dcc44-7e52-447c-81cc-66b4039728c9",
+     "expiresAt": "2026-12-08T17:26:15.227Z"
+    },
+    "attempts": 1,
+    "error": null,
+    "started_at": "2026-12-05T17:26:15.225Z",
+    "finished_at": "2026-12-05T17:26:15.225Z"
+   }
+  ]
+ },
+ "returnedOnce": {
+  "3": {
+   "planId": "f7cf5e32-f8fc-4815-a83d-b3ac34b4480b",
+   "items": 4,
+   "skipped": 0,
+   "calendarUrl": "https://dev.openpride.run/api/v1/plans/f7cf5e32-f8fc-4815-a83d-b3ac34b4480b/calendar.ics",
+   "url": "https://dev.openpride.run/me/plans/f7cf5e32-f8fc-4815-a83d-b3ac34b4480b"
+  },
+  "4": {
+   "inviteId": "8a6dcc44-7e52-447c-81cc-66b4039728c9",
+   "expiresAt": "2026-12-08T17:26:15.227Z",
+   "maxUses": 10,
+   "url": "https://dev.openpride.run/plans/join/TESTtoken0123456789abcdefABCDEF00",
+   "token": "TESTtoken0123456789abcdefABCDEF00"
+  }
+ }
+}

@@ -1,0 +1,66 @@
+{
+ "place": {
+  "id": "35634562-35f3-4204-bbd8-133a3397cd02",
+  "slug": "demo-arco-books",
+  "name": "Demo: Arco Books",
+  "kind": "bookshop",
+  "description": "Demonstration place for testing the City Graph. Not a real venue.",
+  "city_id": "c7330b4a-305d-4680-9c77-17920c5eae3d",
+  "neighborhood_id": "2c992cdd-7fd6-4248-8bc4-45e078ba7239",
+  "neighborhood": "Príncipe Real",
+  "neighborhood_slug": "principe-real",
+  "org_id": null,
+  "address": "Demo address, principe-real",
+  "lat": 38.7162,
+  "lng": -9.148,
+  "website": null,
+  "languages": [
+   "pt-PT",
+   "en"
+  ],
+  "accessibility": {},
+  "queer_owned": true,
+  "status": "active",
+  "is_demo": true,
+  "updated_at": "2026-12-05T17:23:30.331Z",
+  "city_slug": "lisboa",
+  "city_name": "Lisboa",
+  "timezone": "Europe/Lisbon",
+  "currency": "EUR",
+  "provenance": {
+   "sourceProvider": "openpride",
+   "sourceId": null,
+   "canonicalUrl": null,
+   "attribution": "Demo data — synthetic",
+   "license": "CC0 (synthetic)",
+   "trustStatus": "source_verified",
+   "verifiedAt": "2026-11-15T17:23:30.331Z",
+   "lastCheckedAt": "2026-11-15T17:23:30.331Z",
+   "nextReviewAt": "2027-05-14T16:23:30.331Z",
+   "freshness": "fresh"
+  }
+ },
+ "neighbours": [
+  {
+   "rel": "located_in",
+   "direction": "out",
+   "kind": "neighborhood",
+   "id": "2c992cdd-7fd6-4248-8bc4-45e078ba7239",
+   "slug": "principe-real",
+   "name": "Príncipe Real"
+  },
+  {
+   "rel": "public_nearby",
+   "direction": "in",
+   "kind": "place",
+   "id": "2bdd13a4-472f-4eae-a46b-c83c96837470",
+   "slug": "demo-rainbow-garden-cafe",
+   "name": "Demo: Rainbow Garden Café"
+  }
+ ],
+ "events": [],
+ "notes": {
+  "openingHours": "not_verified",
+  "safety": "no_safety_claims"
+ }
+}

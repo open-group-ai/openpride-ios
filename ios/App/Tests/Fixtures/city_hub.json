@@ -1,0 +1,312 @@
+{
+ "city": {
+  "id": "c7330b4a-305d-4680-9c77-17920c5eae3d",
+  "slug": "lisboa",
+  "name": "Lisboa",
+  "aliases": [
+   "Lisbon",
+   "Lisboa"
+  ],
+  "country": "PT",
+  "timezone": "Europe/Lisbon",
+  "locale": "pt-PT",
+  "currency": "EUR",
+  "lat": 38.7223,
+  "lng": -9.1393,
+  "launch_status": "development",
+  "is_demo": false
+ },
+ "neighborhoods": [
+  {
+   "id": "8b613ff4-b64c-46d5-a835-2e621da3bf1d",
+   "slug": "arroios",
+   "name": "Arroios",
+   "lat": 38.73,
+   "lng": -9.134
+  },
+  {
+   "id": "982b2644-3a17-4deb-9c29-56e5422d2d36",
+   "slug": "bairro-alto",
+   "name": "Bairro Alto",
+   "lat": 38.7128,
+   "lng": -9.1452
+  },
+  {
+   "id": "1f70c305-a3b6-495a-bb2b-23a36c5f14fe",
+   "slug": "cais-do-sodre",
+   "name": "Cais do Sodré",
+   "lat": 38.7064,
+   "lng": -9.144
+  },
+  {
+   "id": "2c992cdd-7fd6-4248-8bc4-45e078ba7239",
+   "slug": "principe-real",
+   "name": "Príncipe Real",
+   "lat": 38.7166,
+   "lng": -9.1489
+  }
+ ],
+ "filters": {
+  "accessible": false
+ },
+ "thisWeek": [
+  {
+   "id": "25f5e3c4-9ef2-434d-8700-54d28b2b03cb",
+   "slug": "demo-community-picnic",
+   "title": "Demo: Community picnic",
+   "summary": "Demo event for testing discovery.",
+   "category": "community",
+   "starts_at": "2026-12-08T12:00:00.000Z",
+   "ends_at": "2026-12-08T15:00:00.000Z",
+   "timezone": "Europe/Lisbon",
+   "venue_name": "Demo venue",
+   "city": "Lisboa",
+   "country": "PT",
+   "lat": 38.72,
+   "lng": -9.14,
+   "status": "published",
+   "visibility": "public",
+   "accessibility": [],
+   "age_suitability": "all",
+   "is_free": true,
+   "cost_min": null,
+   "cost_max": null,
+   "currency": "EUR",
+   "alcohol_free": true,
+   "family_friendly": true,
+   "languages": [],
+   "capacity": 40,
+   "ticket_url": null,
+   "source_url": null,
+   "source_kind": "organizer",
+   "image_url": null,
+   "image_alt": null,
+   "last_verified_at": "2026-12-05T17:01:55.332Z",
+   "is_demo": true,
+   "cancel_reason": null,
+   "rescheduled_from": null,
+   "org_name": "Demo Collective",
+   "org_slug": "demo-collective",
+   "org_verification": "unverified",
+   "going_count": 0,
+   "provenance": {
+    "sourceProvider": "organizer",
+    "sourceId": null,
+    "canonicalUrl": null,
+    "attribution": null,
+    "license": null,
+    "trustStatus": "org_claimed",
+    "verifiedAt": null,
+    "lastCheckedAt": "2026-12-05T17:01:55.332Z",
+    "nextReviewAt": null,
+    "freshness": "fresh"
+   }
+  }
+ ],
+ "free": [],
+ "places": [
+  {
+   "id": "3d120e35-4352-4bc4-84f4-2e7139c5a981",
+   "slug": "demo-riverside-hall",
+   "name": "Demo: Riverside Hall",
+   "kind": "venue",
+   "description": "Demonstration place for testing the City Graph. Not a real venue.",
+   "city_id": "c7330b4a-305d-4680-9c77-17920c5eae3d",
+   "neighborhood_id": "1f70c305-a3b6-495a-bb2b-23a36c5f14fe",
+   "neighborhood": "Cais do Sodré",
+   "neighborhood_slug": "cais-do-sodre",
+   "org_id": null,
+   "address": "Demo address, cais-do-sodre",
+   "lat": 38.7059,
+   "lng": -9.1428,
+   "website": null,
+   "languages": [
+    "pt-PT",
+    "en"
+   ],
+   "accessibility": {
+    "step_free": {
+     "value": true,
+     "evidence": "Demo data: venue accessibility statement",
+     "checkedAt": "2026-11-20"
+    },
+    "accessible_toilet": {
+     "value": true,
+     "evidence": "Demo data: venue accessibility statement",
+     "checkedAt": "2026-11-20"
+    }
+   },
+   "queer_owned": false,
+   "status": "active",
+   "is_demo": true,
+   "updated_at": "2026-12-05T17:23:31.017Z",
+   "provenance": {
+    "sourceProvider": "openpride",
+    "sourceId": null,
+    "canonicalUrl": null,
+    "attribution": "Demo data — synthetic",
+    "license": "CC0 (synthetic)",
+    "trustStatus": "source_verified",
+    "verifiedAt": "2026-11-15T17:23:31.017Z",
+    "lastCheckedAt": "2026-11-15T17:23:31.017Z",
+    "nextReviewAt": "2027-05-14T16:23:31.017Z",
+    "freshness": "fresh"
+   }
+  },
+  {
+   "id": "423c0b4a-0ae1-4f56-a2c7-652864ad632b",
+   "slug": "demo-spectrum-gallery",
+   "name": "Demo: Spectrum Gallery",
+   "kind": "cultural",
+   "description": "Demonstration place for testing the City Graph. Not a real venue.",
+   "city_id": "c7330b4a-305d-4680-9c77-17920c5eae3d",
+   "neighborhood_id": "8b613ff4-b64c-46d5-a835-2e621da3bf1d",
+   "neighborhood": "Arroios",
+   "neighborhood_slug": "arroios",
+   "org_id": null,
+   "address": "Demo address, arroios",
+   "lat": 38.729099999999995,
+   "lng": -9.1343,
+   "website": null,
+   "languages": [
+    "pt-PT",
+    "en"
+   ],
+   "accessibility": {},
+   "queer_owned": true,
+   "status": "active",
+   "is_demo": true,
+   "updated_at": "2026-12-05T17:23:31.429Z",
+   "provenance": {
+    "sourceProvider": "openpride",
+    "sourceId": null,
+    "canonicalUrl": null,
+    "attribution": "Demo data — synthetic",
+    "license": "CC0 (synthetic)",
+    "trustStatus": "unverified",
+    "verifiedAt": null,
+    "lastCheckedAt": "2025-10-31T17:23:31.429Z",
+    "nextReviewAt": "2027-05-14T16:23:31.429Z",
+    "freshness": "stale"
+   }
+  }
+ ],
+ "organizations": [
+  {
+   "id": "0f66557f-04e2-48ba-b448-ae74755f19d5",
+   "slug": "demo-collective",
+   "name": "Demo Collective",
+   "kind": "community",
+   "description": "Demonstration organisation for testing. Not a real group.",
+   "website": null,
+   "city": "Lisboa",
+   "country": "PT",
+   "logo_url": null,
+   "queer_owned": false,
+   "verification": "unverified",
+   "is_demo": true,
+   "provenance": {
+    "sourceProvider": "openpride",
+    "sourceId": null,
+    "canonicalUrl": null,
+    "attribution": null,
+    "license": null,
+    "trustStatus": "unverified",
+    "verifiedAt": null,
+    "lastCheckedAt": null,
+    "nextReviewAt": null,
+    "freshness": "unknown"
+   }
+  }
+ ],
+ "resources": [
+  {
+   "id": "352f8896-1004-4ae9-bc73-4f417b15a944",
+   "slug": "casa-qui",
+   "name": "Casa Qui",
+   "provider": "Casa Qui",
+   "category": "housing",
+   "description": "Apoio a pessoas LGBTI+ jovens e adultas em situação de vulnerabilidade, incluindo acolhimento.",
+   "url": "https://casa-qui.pt/",
+   "geography": "pt",
+   "languages": [
+    "pt-PT"
+   ],
+   "eligibility": "",
+   "contact": null,
+   "source_url": "https://casa-qui.pt/",
+   "last_verified_at": "2026-12-04T22:00:00.000Z",
+   "is_demo": false,
+   "provenance": {
+    "sourceProvider": "openpride",
+    "sourceId": null,
+    "canonicalUrl": "https://casa-qui.pt/",
+    "attribution": "Casa Qui",
+    "license": null,
+    "trustStatus": "source_verified",
+    "verifiedAt": null,
+    "lastCheckedAt": "2026-12-04T22:00:00.000Z",
+    "nextReviewAt": null,
+    "freshness": "fresh"
+   }
+  }
+ ],
+ "news": [
+  {
+   "id": "d22e0a84-277f-4e47-b838-14f0e4a04772",
+   "url": "https://ilga-portugal.pt/nota-de-imprensa-natal-comunitario-2026/",
+   "title": "Nota de imprensa – Natal Comunitário 2026",
+   "published_at": "2026-11-30T10:00:00.000Z",
+   "language": "pt-PT",
+   "region": "pt",
+   "topics": [
+    "community",
+    "rights"
+   ],
+   "kind": "official",
+   "excerpt": "ILGA Portugal volta a abrir as portas do Centro LGBTI+ para o Natal Comunitário nos dias 24 e 25 de dezembro A iniciativa inclui jantar, almoço e momentos de convívio de participação gratuita. Em paralelo, […] The post Nota de imprensa…",
+   "summary": null,
+   "summary_translations": {},
+   "status": "published",
+   "updated_at": "2026-12-05T17:01:41.671Z",
+   "source_name": "ILGA Portugal",
+   "source_homepage": "https://ilga-portugal.pt",
+   "corrections": 0
+  }
+ ],
+ "counts": {
+  "events": 4,
+  "places": 7,
+  "organizations": 3,
+  "resources": 3
+ },
+ "freshness": {
+  "fresh": 13,
+  "aging": 0,
+  "stale": 1,
+  "unknown": 3,
+  "lastCheckedAt": "2026-12-05T17:23:27.805Z",
+  "oldestCheckedAt": "2025-10-31T17:23:31.429Z",
+  "policyDays": {
+   "event": 14,
+   "place": 180,
+   "organization": 180,
+   "resource": 365
+  }
+ },
+ "quality": {
+  "score": 71,
+  "completeness": 0.68,
+  "freshness": 0.76,
+  "sourceConfidence": 0.68,
+  "listings": 17,
+  "minimumListings": 25,
+  "meetsMinimumDensity": false,
+  "basis": "data_completeness_freshness_source_confidence"
+ },
+ "notes": {
+  "accessibility": "evidence_backed_only",
+  "openingHours": "not_verified",
+  "safety": "no_safety_claims"
+ }
+}
