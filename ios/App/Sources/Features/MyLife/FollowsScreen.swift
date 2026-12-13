@@ -156,10 +156,17 @@ private struct PrivateSeriesSection: View {
         do {
             if remove {
                 let following = try await app.api.setSeriesFollow(publicId: row.id, following: false)
-                if epoch == app.sessionEpoch && !following { rows.removeAll { $0.id == row.id } }
+                if epoch == app.sessionEpoch && !following {
+                    rows.removeAll { $0.id == row.id }
+                    app.followsDidChange()
+                    AccessibilityNotification.Announcement(L("series.stopped")).post()
+                }
             } else {
                 let muted = try await app.api.setSeriesMuted(row.id, muted: !row.muted)
-                if epoch == app.sessionEpoch, let index = rows.firstIndex(where: { $0.id == row.id }) { rows[index].muted = muted }
+                if epoch == app.sessionEpoch, let index = rows.firstIndex(where: { $0.id == row.id }) {
+                    rows[index].muted = muted
+                    AccessibilityNotification.Announcement(L(muted ? "series.muted" : "series.resumed")).post()
+                }
             }
         } catch is CancellationError {}
         catch { self.error = error.asAPIError }
