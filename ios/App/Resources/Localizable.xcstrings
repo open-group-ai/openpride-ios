@@ -2,6 +2,98 @@
   "sourceLanguage": "pt-PT",
   "version": "1.0",
   "strings": {
+    "series.nearest": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data disponível mais próxima"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nearest available date"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fecha disponible más cercana"
+          }
+        }
+      }
+    },
+    "series.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir a série em privado"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow series privately"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir la serie en privado"
+          }
+        }
+      }
+    },
+    "series.stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixar de seguir a série"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unfollow series"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar de seguir la serie"
+          }
+        }
+      }
+    },
+    "series.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recebe avisos na aplicação. Seguir não reserva um lugar. As datas guardadas ficam no teu plano."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get in-app updates. Following does not reserve a place. Saved dates stay in your plan."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recibe avisos en la aplicación. Seguir no reserva plaza. Las fechas guardadas siguen en tu plan."
+          }
+        }
+      }
+    },
     "a11y.off": {
       "extractionState": "manual",
       "localizations": {

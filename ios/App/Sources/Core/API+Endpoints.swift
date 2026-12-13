@@ -83,6 +83,9 @@ extension APIClient {
         try await send(.get, "/api/v1/organizations", query: ["q": q], as: OrganizationsResponse.self).organizations
     }
     func organization(_ slug: String) async throws -> OrganizationDetailResponse { try await send(.get, "/api/v1/organizations/\(slug)") }
+    func setSeriesFollow(publicId: String, following: Bool) async throws -> Bool {
+        try await send(following ? .put : .delete, "/api/v1/me/series-follows/\(publicId)", as: FollowFlag.self).following
+    }
     func setFollow(orgId: String, following: Bool) async throws -> Bool {
         try await send(following ? .put : .delete, "/api/v1/me/follows/organization/\(orgId)", as: FollowFlag.self).following
     }
