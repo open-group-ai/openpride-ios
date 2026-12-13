@@ -203,6 +203,9 @@ struct SavedScreen: View {
     var body: some View {
         MemberOnly {
             ScrollView {
+                NavigationLink { PrivateSearchScreen().id(app.sessionEpoch) } label: {
+                    Label(L("watch.sectionTitle"), systemImage: "bell").frame(minHeight: OP.S.touch)
+                }
                 StateSwitch(state: state, isEmpty: { $0.events.isEmpty && $0.organizations.isEmpty && $0.news.isEmpty && $0.resources.isEmpty },
                             emptyTitle: L("saved.empty.title"), emptyMessage: L("saved.empty.message"), emptyIcon: "bookmark", retry: load) { s in
                     VStack(alignment: .leading, spacing: OP.S.s) {
@@ -302,6 +305,16 @@ struct NotificationsScreen: View {
             List {
                 StateSwitch(state: state, isEmpty: { $0.isEmpty }, emptyTitle: L("notifications.empty"), emptyIcon: "bell", retry: load) { list in
                     ForEach(list) { n in
+                        if n.kind == "saved_search.match" {
+                            NavigationLink {
+                                PrivateSearchScreen(requested: n.payload?["searchId"]?.stringValue).id(app.sessionEpoch)
+                            } label: {
+                                VStack(alignment: .leading) {
+                                    Text(L("watch.notice"))
+                                    Text(L10n.relative(n.createdAt)).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                                }
+                            }.accessibilityValue(n.readAt == nil ? L("notifications.unread") : "")
+                        } else {
                         HStack(alignment: .top, spacing: OP.S.s) {
                             Circle().fill(n.readAt == nil ? OP.C.accent : Color.clear).frame(width: 8, height: 8).padding(.top, 6)
                                 .accessibilityHidden(true)
@@ -312,6 +325,7 @@ struct NotificationsScreen: View {
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityValue(n.readAt == nil ? L("notifications.unread") : "")
+                        }
                     }
                 }
             }
@@ -336,6 +350,7 @@ struct NotificationsScreen: View {
     static func text(_ n: AppNotification) -> String {
         let p = { (k: String) in n.payload?[k]?.stringValue ?? "" }
         switch n.kind {
+        case "saved_search.match": return L("watch.notice")
         case "volunteer.message": return Lf("notif.volunteer.message %@ %@", p("title"), p("body"))
         case "volunteer.shift_changed": return Lf("notif.volunteer.shift_changed %@", p("title"))
         case "org.invited": return Lf("notif.org.invited %@ %@", p("title"), OrgInvite.roleLabel(p("role")))
