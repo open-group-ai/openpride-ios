@@ -305,12 +305,16 @@ struct NotificationsScreen: View {
             List {
                 StateSwitch(state: state, isEmpty: { $0.isEmpty }, emptyTitle: L("notifications.empty"), emptyIcon: "bell", retry: load) { list in
                     ForEach(list) { n in
-                        if n.kind == "saved_search.match" {
+                        if n.kind == "saved_search.match" || n.kind == "event.series_update" {
                             NavigationLink {
-                                PrivateSearchScreen(requested: n.payload?["searchId"]?.stringValue).id(app.sessionEpoch)
+                                if n.kind == "event.series_update" {
+                                    SeriesUpdatesScreen(payload: n.payload).id(app.sessionEpoch)
+                                } else {
+                                    PrivateSearchScreen(requested: n.payload?["searchId"]?.stringValue).id(app.sessionEpoch)
+                                }
                             } label: {
                                 VStack(alignment: .leading) {
-                                    Text(L("watch.notice"))
+                                    Text(Self.text(n)).fixedSize(horizontal: false, vertical: true)
                                     Text(L10n.relative(n.createdAt)).font(OP.F.caption).foregroundStyle(OP.C.sub)
                                 }
                             }.accessibilityValue(n.readAt == nil ? L("notifications.unread") : "")
@@ -351,6 +355,7 @@ struct NotificationsScreen: View {
         let p = { (k: String) in n.payload?[k]?.stringValue ?? "" }
         switch n.kind {
         case "saved_search.match": return L("watch.notice")
+        case "event.series_update": return L("series.notice")
         case "volunteer.message": return Lf("notif.volunteer.message %@ %@", p("title"), p("body"))
         case "volunteer.shift_changed": return Lf("notif.volunteer.shift_changed %@", p("title"))
         case "org.invited": return Lf("notif.org.invited %@ %@", p("title"), OrgInvite.roleLabel(p("role")))
@@ -365,9 +370,62 @@ struct NotificationsScreen: View {
     }
 
     private func load() async {
-        if state.value == nil { state = .loading }
-        do { state = .loaded(try await app.api.notifications()) }
-        catch is CancellationError {}
-        catch { state = .failed(error.asAPIError) }
+        let epoch = app.sessionEpoch
+        state = .loading
+        do {
+            let notices = try await app.api.notifications()
+            guard !Task.isCancelled, app.sessionEpoch == epoch else { return }
+            state = .loaded(notices)
+        } catch {
+            guard !Task.isCancelled, app.sessionEpoch == epoch else { return }
+            state = .failed(error.asAPIError)
+        }
+    }
+}
+
+private struct SeriesUpdatesScreen: View {
+    @Environment(AppModel.self) private var app
+    let payload: JSONValue?
+    @State private var state: LoadState<[SeriesUpdate]> = .idle
+
+    var body: some View {
+        MemberOnly {
+            List {
+                StateSwitch(state: state, isEmpty: { $0.isEmpty }, emptyTitle: L("series.noUpdates"),
+                            emptyIcon: "calendar", retry: load) { dates in
+                    ForEach(dates) { date in
+                        NavigationLink(value: Route.event(date.slug)) {
+                            VStack(alignment: .leading, spacing: OP.S.xs) {
+                                Text(date.title).font(OP.F.bodyBold)
+                                if let start = OPJSON.date(date.startsAt) {
+                                    Text(L10n.occurrence(start, tz: date.timezone, allDay: date.allDay == true))
+                                }
+                                if date.status == "cancelled" {
+                                    Label(L("event.cancelled"), systemImage: "calendar.badge.exclamationmark")
+                                }
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                }
+            }
+            .opReadableListWidth()
+            .task(id: app.sessionEpoch) { await load() }
+            .refreshable { await load() }
+        }.navigationTitle(L("series.updates"))
+    }
+
+    private func load() async {
+        let epoch = app.sessionEpoch
+        state = .loading
+        do {
+            let dates = try await app.api.seriesUpdates(payload)
+            guard !Task.isCancelled, epoch == app.sessionEpoch else { return }
+            state = .loaded(dates)
+        } catch {
+            guard !Task.isCancelled, epoch == app.sessionEpoch else { return }
+            state = .failed(error.asAPIError)
+        }
     }
 }
