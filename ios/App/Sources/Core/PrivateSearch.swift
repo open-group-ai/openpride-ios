@@ -49,9 +49,32 @@ struct WatchAttempt {
     }
 }
 
+struct SeriesUpdate: Decodable, Identifiable {
+    let id: String
+    let title: String
+    let slug: String
+    let startsAt: String
+    let timezone: String?
+    let allDay: Bool?
+    let status: String
+
+    static func reference(_ payload: JSONValue?) -> String? {
+        guard let id = payload?["seriesId"]?.stringValue, id.utf8.count == 21,
+              id.range(of: "^s[0-9a-f]{20}$", options: .regularExpression) != nil else { return nil }
+        return id
+    }
+}
+
 struct WatchPage: Decodable { let events: [Event]; let nextOffset: Int? }
 
 extension APIClient {
+    func seriesUpdates(_ payload: JSONValue?) async throws -> [SeriesUpdate] {
+        guard let id = SeriesUpdate.reference(payload) else { throw APIError.notFound }
+        struct Response: Decodable { let dates: [SeriesUpdate] }
+        return try await send(.get, "/api/v1/me/series-follows/\(id)/updates", as: Response.self).dates
+    }
+
+
     func privateSearches() async throws -> [PrivateSearch] {
         struct Response: Decodable { let searches: [PrivateSearch] }
         return try await send(.get, "/api/v1/me/saved-searches", as: Response.self).searches

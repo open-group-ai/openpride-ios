@@ -14,6 +14,17 @@ final class PrivateSearchTests: XCTestCase {
         XCTAssertNil(WatchScope.suggested(intent: .object(["city": .string("Porto"), "categories": .array([.string("culture"), .string("arts")])]), resolved: nil))
     }
 
+    func testSeriesNoticeScopeAndCancellation() throws {
+        let key = "s0123456789abcdef0123"
+        XCTAssertEqual(SeriesUpdate.reference(.object(["seriesId": .string(key)])), key)
+        for invalid in ["../other", key + "/dates", "short", "s0123456789abcdef012Z"] {
+            XCTAssertNil(SeriesUpdate.reference(.object(["seriesId": .string(invalid)])))
+        }
+        let row = try OPJSON.decoder().decode(SeriesUpdate.self, from: Data(#"{"id":"1","title":"Workshop","slug":"workshop","starts_at":"2027-03-28T10:00:00Z","status":"cancelled","all_day":false}"#.utf8))
+        XCTAssertEqual(row.status, "cancelled")
+        XCTAssertEqual(row.allDay, false)
+    }
+
     func testRetryKeyAndExplicitClearing() {
         var attempt = WatchAttempt()
         var scope = WatchScope(city: "Porto", maxCost: 5)
