@@ -423,13 +423,18 @@ struct PlaceDetailScreen: View {
                         if let where_ = [p.neighborhood, p.cityName].compactMap({ $0?.nilIfEmpty }).joined(separator: ", ").nilIfEmpty {
                             Label(where_, systemImage: "mappin.and.ellipse").font(OP.F.sub).foregroundStyle(OP.C.sub)
                         }
-                        if let a = p.address?.nilIfEmpty { Text(a).font(OP.F.sub).foregroundStyle(OP.C.sub).textSelection(.enabled) }
+                        if let address = p.address?.nilIfEmpty {
+                            let parts = address.components(separatedBy: ", ").map { part in
+                                part == p.neighborhoodSlug ? (p.neighborhood ?? part) : part
+                            }
+                            Text(parts.joined(separator: ", ")).font(OP.F.sub).foregroundStyle(OP.C.sub).textSelection(.enabled)
+                        }
                         if let desc = p.description?.nilIfEmpty { Text(desc).font(OP.F.body).padding(.top, OP.S.xs) }
                     }
                     ProvenanceView(provenance: p.provenance) { safari = IdentifiableURL(url: $0) }.opCard()
                     accessibility(p)
                     if let langs = p.languages, !langs.isEmpty {
-                        Label(Lf("place.languages", langs.joined(separator: ", ")), systemImage: "character.bubble").font(OP.F.sub)
+                        Label(Lf("place.languages", L10n.languages(langs)), systemImage: "character.bubble").font(OP.F.sub)
                     }
                     if let w = p.website, let url = URL(string: w), url.scheme == "https" {
                         Button { safari = IdentifiableURL(url: url) } label: { Label(L("place.website"), systemImage: "safari") }.buttonStyle(.opSecondary)

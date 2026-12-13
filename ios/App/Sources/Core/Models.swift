@@ -98,6 +98,7 @@ struct Event: Codable, Hashable, Sendable, Identifiable {
     let accessibility: [String]?
     let ageSuitability: String?
     let isFree: Bool?
+    let priceStatus: String?
     let costMin: FlexibleNumber?
     let costMax: FlexibleNumber?
     let currency: String?
