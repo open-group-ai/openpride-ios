@@ -7,6 +7,7 @@ struct EventDetailScreen: View {
     @State private var rsvp: String?
     @State private var saved = false
     @State private var followingSeries = false
+    @State private var showDates = false
     @State private var seriesBusy = false
     @State private var seriesError: APIError?
     @State private var busy = false
@@ -320,6 +321,14 @@ struct EventDetailScreen: View {
         return L10n.dateTime(s, tz: e.timezone)
     }
 
+    private func refreshAfterDates() {
+        Task { await load() }
+    }
+
+    private var datesButton: some View {
+        Button(L("series.all")) { showDates = true }.frame(minHeight: OP.S.touch)
+    }
+
     private func seriesOptions(_ series: EventSeries) -> some View {
         VStack(alignment: .leading, spacing: OP.S.m) {
             SectionHeader(title: series.title)
@@ -335,8 +344,11 @@ struct EventDetailScreen: View {
                     }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
             }
-            NavigationLink(L("series.all")) { SeriesDatesScreen(series: series) }
-                .frame(minHeight: OP.S.touch)
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                datesButton.fullScreenCover(isPresented: $showDates, onDismiss: refreshAfterDates) { SeriesDatesScreen(series: series) }
+            } else {
+                datesButton.sheet(isPresented: $showDates, onDismiss: refreshAfterDates) { SeriesDatesScreen(series: series) }
+            }
             Text(L("series.note")).font(OP.F.sub).foregroundStyle(OP.C.sub)
             if let seriesError { InlineError(error: seriesError) }
             Button(L(followingSeries ? "series.stop" : "series.start")) {
@@ -349,7 +361,11 @@ struct EventDetailScreen: View {
                     defer { seriesBusy = false }
                     do {
                         let value = try await app.api.setSeriesFollow(publicId: series.publicId, following: desired)
-                        if app.sessionEpoch == epoch { followingSeries = value; app.followsDidChange() }
+                        if app.sessionEpoch == epoch {
+                            followingSeries = value
+                            app.followsDidChange()
+                            AccessibilityNotification.Announcement(L(value ? "series.started" : "series.stopped")).post()
+                        }
                     } catch {
                         if app.sessionEpoch == epoch { seriesError = error.asAPIError }
                     }
@@ -427,10 +443,37 @@ private struct SeriesDatesScreen: View {
     @State private var busy = false
     @State private var error: APIError?
 
+    @Environment(\.dismiss) private var dismiss
+    @State private var selection: String?
+
     var body: some View {
-        List {
+        NavigationSplitView {
+            datesList
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(L("common.done")) { dismiss() }
+                    }
+                }
+        } detail: {
+            NavigationStack {
+                Group {
+                    if let selection {
+                        EventDetailScreen(ref: selection)
+                    } else {
+                        ContentUnavailableView(L("series.selectDate"), systemImage: "calendar")
+                    }
+                }
+                .navigationDestination(for: Route.self) { RouteView(route: $0) }
+            }
+            .id(selection)
+        }
+        .navigationSplitViewStyle(.balanced)
+    }
+
+    private var datesList: some View {
+        List(selection: $selection) {
             ForEach(dates) { date in
-                NavigationLink(value: Route.event(date.slug)) {
+                NavigationLink(value: date.slug) {
                     VStack(alignment: .leading, spacing: OP.S.xs) {
                         if let start = OPJSON.date(date.startsAt) {
                             Text(L10n.occurrence(start, tz: date.timezone, allDay: date.allDay == true))
