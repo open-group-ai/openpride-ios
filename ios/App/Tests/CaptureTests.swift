@@ -102,6 +102,9 @@ final class CaptureTests: XCTestCase {
         let untitled = try decode(captureJSON(state: "manual", draft: #"{"title":null,"notes":""}"#))
         XCTAssertFalse(CaptureFlow.canConfirm(untitled, hasUnsavedEdits: false), "a manual capture needs a title")
         XCTAssertTrue(CaptureFlow.canConfirm(try decode(captureJSON(state: "matched", event: Self.eventJSON)), hasUnsavedEdits: false))
+        let cancelled = Self.eventJSON.replacingOccurrences(of: "published", with: "cancelled")
+        XCTAssertFalse(CaptureFlow.canConfirm(try decode(captureJSON(state: "matched", event: cancelled)), hasUnsavedEdits: false))
+        XCTAssertFalse(CaptureFlow.canConfirm(try decode(captureJSON(state: "matched")), hasUnsavedEdits: false))
     }
 
     func testDraftTimesRoundTripInTheEventZone() throws {
@@ -244,6 +247,8 @@ final class CaptureTests: XCTestCase {
         XCTAssertEqual(CaptureFlow.sharedLink(["Join us! https://example.org/e/1)."]), "https://example.org/e/1")
         XCTAssertEqual(CaptureFlow.sharedLink([nil, "no link", "https://b.org/x"]), "https://b.org/x")
         XCTAssertNil(CaptureFlow.sharedLink(["http://insecure.org/e"]))
+        XCTAssertNil(CaptureFlow.sharedLink(["https://localhost.localdomain/e"]))
+        XCTAssertNil(CaptureFlow.sharedLink(["https://127.0.0.1/e"]))
         XCTAssertTrue(CaptureFlow.isResumeToken(token))
         XCTAssertFalse(CaptureFlow.isResumeToken("ção_ção_ção_ção_ção_ção"))
     }

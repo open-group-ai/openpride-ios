@@ -108,7 +108,7 @@ final class CaptureModel {
 
     /// Adds the reviewed revision to a plan. Network failures keep the key so a retry cannot save twice.
     func confirm(target: CapturePlanTarget, newPlanTitle: String, defaultTitle: String, _ api: APIClient) async {
-        guard let c = capture, c.state != .confirmed else { return }
+        guard !busy, let c = capture, CaptureFlow.canConfirm(c, hasUnsavedEdits: false) else { return }
         let key = confirmKey ?? makeKey()
         confirmKey = key
         let body: CaptureConfirmBody

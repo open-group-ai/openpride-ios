@@ -5,6 +5,12 @@ import Foundation
 enum ShareCapture {
     /// First public `https` link in the shared values (a URL, or text that contains one).
     static func link(from values: [String?]) -> String? {
+        guard let candidate = candidate(from: values), LinkPolicy.captureRefusal(candidate) == nil else { return nil }
+        return candidate
+    }
+
+    /// The extension needs the candidate only to display a precise local refusal.
+    static func candidate(from values: [String?]) -> String? {
         for v in values {
             guard let v, let r = v.range(of: #"https://[^\s<>"']+"#, options: [.regularExpression, .caseInsensitive]) else { continue }
             var s = String(v[r])
@@ -16,7 +22,7 @@ enum ShareCapture {
 
     /// `POST /api/v1/captures` as the signed-in member, with the same cookie, Origin and CSRF headers as the app.
     static func createRequest(link: String, environment: AppEnvironment, credentials: SessionCredentials) -> URLRequest? {
-        guard let cookie = credentials.cookieValue, !cookie.isEmpty,
+        guard LinkPolicy.captureRefusal(link) == nil, let cookie = credentials.cookieValue, !cookie.isEmpty,
               let body = try? JSONSerialization.data(withJSONObject: ["url": link, "surface": "ios"], options: [.sortedKeys]) else { return nil }
         var req = URLRequest(url: environment.baseURL.appendingPathComponent("api/v1/captures"))
         req.httpMethod = "POST"

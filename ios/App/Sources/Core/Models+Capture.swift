@@ -246,8 +246,9 @@ enum CaptureFlow {
     static func canConfirm(_ capture: Capture, hasUnsavedEdits: Bool) -> Bool {
         switch capture.state {
         case .confirmed: return false
-        case .matched: return true
-        case .draft, .manual, .unknown: return !hasUnsavedEdits && value(of: "title", in: capture.fields) != nil
+        case .matched: return capture.event?.status == "published"
+        case .unknown: return false
+        case .draft, .manual: return capture.fields.cancelled != true && !hasUnsavedEdits && value(of: "title", in: capture.fields) != nil
         }
     }
 
