@@ -95,6 +95,7 @@ struct TabRoot: View {
 }
 
 struct RouteView: View {
+    @Environment(AppModel.self) private var app
     let route: Route
     var body: some View {
         switch route {
@@ -108,7 +109,7 @@ struct RouteView: View {
         case .rsvps: RSVPsScreen()
         case .saved: SavedScreen()
         case .plans: PlansScreen()
-        case .notifications: NotificationsScreen()
+        case .notifications: NotificationsScreen().id(app.sessionEpoch)
         case .profile: ProfileEditorScreen()
         case .privacy: PrivacyScreen()
         case .blocks: BlocksScreen()
@@ -117,7 +118,7 @@ struct RouteView: View {
         case .place(let slug): PlaceDetailScreen(slug: slug)
         case .passport: PassportScreen()
         case .passportShared(let token): SharedPassportScreen(token: token)
-        case .plan(let id): PlanDetailScreen(planId: id)
+        case .plan(let id): PlanDetailScreen(planId: id).id(app.sessionEpoch)
         case .planInvite(let token): PlanInviteScreen(token: token)
         case .workflows: WorkflowsScreen()
         case .workflowRun(let id): WorkflowRunScreen(runId: id)

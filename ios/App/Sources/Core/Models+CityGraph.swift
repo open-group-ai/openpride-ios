@@ -399,6 +399,7 @@ struct PlanInvite: Decodable, Hashable, Identifiable, Sendable {
 }
 
 struct PlanDetailResponse: Decodable, Sendable {
+    let alerts: Bool?
     let plan: PlanInfo
     let role: String            // owner | member | invited
     let me: PlanMemberPrefs?
@@ -409,7 +410,11 @@ struct PlanDetailResponse: Decodable, Sendable {
 }
 
 /// Continuity state from the plan API (ok, changed, cancelled, stale, past, unavailable).
-struct PlanItemContinuity: Decodable, Hashable, Sendable { let state: String? }
+struct PlanItemContinuity: Decodable, Hashable, Sendable {
+    let state: String?
+    let conflictsWith: [String]?
+    let changes: [PlanFieldChange]?
+}
 
 struct PlanInvitesResponse: Decodable { let invites: [PlanInvite] }
 struct InviteCreated: Decodable, Hashable, Sendable { let id: String; let token: String; let url: String; let expiresAt: String?; let maxUses: Int? }

@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// Change recovery on iOS (OP-EVO-2026-12-08-01 §2.3): what changed at the source since you last looked, with the
-/// source link, and the receipts of confirmed revised plans. Building and confirming a revised plan happens on the web
-/// (digest-bound preview); this screen reads the same receipts. Nothing here works offline or writes to disk.
+/// source link and receipts. Owners can swap a single event in PlanSwapScreen or revise multiple stops on the web.
 struct PlanRecoverySection: View {
     let planId: String
     let isOwner: Bool
