@@ -90,3 +90,32 @@ extension APIClient {
     func resumeWorkflow(_ id: String) async throws -> WorkflowRunResponse { try await send(.post, "/api/v1/concierge/runs/\(id)/resume") }
     func cancelWorkflow(_ id: String) async throws -> WorkflowCancelResponse { try await send(.post, "/api/v1/concierge/runs/\(id)/cancel") }
 }
+
+extension APIClient {
+    func planAlerts(_ id: String, enabled: Bool) async throws {
+        try await sendIgnoringBody(.put, "/api/v1/plans/\(id)/alerts", body: ["enabled": enabled])
+    }
+
+    func alternatives(_ plan: String, item: String) async throws -> [PlanAlternative] {
+        struct Response: Decodable { let alternatives: [PlanAlternative] }
+        return try await send(.get, "/api/v1/plans/\(plan)/items/\(item)/alternatives", as: Response.self).alternatives
+    }
+
+    func previewSwap(_ plan: String, item: String, event: String) async throws -> SwapPreview {
+        try await send(.post, "/api/v1/plans/\(plan)/recovery",
+                       body: PlanSwap(replacements: [.init(itemId: item, eventId: event)]))
+    }
+
+    func confirmSwap(_ preview: SwapPreview) async throws {
+        try await sendIgnoringBody(.post, "/api/v1/plans/\(preview.proposal.planId)/recovery/\(preview.id)/confirm",
+                                   body: preview.confirmation)
+    }
+
+    func quietPreferences() async throws -> QuietPreferences {
+        struct Account: Decodable {
+            struct Member: Decodable { let notificationPrefs: QuietPreferences }
+            let user: Member
+        }
+        return try await send(.get, "/api/v1/me", as: Account.self).user.notificationPrefs
+    }
+}

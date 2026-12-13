@@ -19,6 +19,8 @@ struct PlanDetailScreen: View {
     @State private var offline = false                     // last refresh failed for lack of network
     @State private var connectivity = Connectivity()
     @State private var loadedEpoch: Int?
+    @State private var request = UUID()
+    @State private var swapping: PlanItem?
 
     var body: some View {
         MemberOnly {
@@ -47,6 +49,11 @@ struct PlanDetailScreen: View {
                     ToolbarItem(placement: .primaryAction) {
                         Button { showAddNote = true } label: { Image(systemName: "plus") }.accessibilityLabel(L("plan.addNote")).disabled(offline)
                     }
+                }
+            }
+            .sheet(item: $swapping) { item in
+                if let d = state.value, d.role == "owner", !offline, loadedEpoch == app.sessionEpoch {
+                    PlanSwapScreen(plan: d.plan, item: item, epoch: app.sessionEpoch, refresh: load)
                 }
             }
             .sheet(isPresented: $showAddNote) { AddNoteSheet(planId: planId) { await load() } }
@@ -84,9 +91,35 @@ struct PlanDetailScreen: View {
         } else {
             NextStopSection(detail: d, offline: offline)
             PlanRecoverySection(planId: planId, isOwner: d.role == "owner", revision: d.plan.revision ?? 1, offline: offline)
+            if let enabled = d.alerts {
+                Section {
+                    Button(L(enabled ? "swap.disable" : "swap.enable")) {
+                        Task { await run { try await app.api.planAlerts(planId, enabled: !enabled); await load() } }
+                    }.disabled(working || offline)
+                    NavigationLink(L("quiet.title")) { QuietHoursScreen(epoch: app.sessionEpoch) }
+                }
+            }
             FormSection(L("plan.items")) {
                 if d.items.isEmpty { Text(L("plan.items.empty")).font(OP.F.sub).foregroundStyle(OP.C.sub) }
-                ForEach(d.items) { item in itemRow(item, d) }
+                ForEach(d.items) { item in
+                    itemRow(item, d)
+                    if d.role == "owner", item.kind == "event", item.refId != nil, d.plan.revision != nil {
+                        HStack {
+                            if item.continuity?.state == "changed" {
+                                Button(L("swap.keep")) {
+                                    Task {
+                                        await run {
+                                            try await app.api.sendIgnoringBody(.post, "/api/v1/plans/\(planId)/items/\(item.id)/acknowledge")
+                                            await load()
+                                        }
+                                    }
+                                }
+                            }
+                            Button(L("swap.title")) { swapping = item }
+                                .accessibilityHint(item.displayTitle)
+                        }.buttonStyle(.borderless).disabled(working || offline)
+                    }
+                }
             }
             FormSection(L("plan.members")) {
                 ForEach(d.members) { m in
@@ -114,6 +147,18 @@ struct PlanDetailScreen: View {
                 Badge(text: Lk("plan.itemKind", i.kind), systemImage: i.kind == "event" ? "calendar" : i.kind == "place" ? "mappin" : "note.text")
                 if i.eventStatus == "cancelled" { Badge(text: L("event.cancelled"), tone: .warning) }
                 if i.isFree == true { Badge(text: L("event.free"), tone: .success) }
+            }
+            if let status = i.continuity?.state, ["changed", "stale", "past", "unavailable"].contains(status) {
+                Badge(text: Lk("swap", status), tone: .warning)
+            }
+            ForEach(i.continuity?.changes ?? [], id: \.field) { change in
+                let before = PlanRecoverySection.value(change.field, change.before)
+                let after = PlanRecoverySection.value(change.field, change.after)
+                Text("\(Lk("recovery.field", change.field)) · \(before) → \(after)").font(OP.F.sub)
+            }
+            ForEach(d.items.filter { i.continuity?.conflictsWith?.contains($0.id) == true }) { other in
+                Label(L("swap.overlap") + " · " + other.displayTitle, systemImage: "clock.badge.exclamationmark")
+                    .font(OP.F.sub)
             }
             if let slug = i.slug, i.kind != "note" {
                 NavigationLink(value: i.kind == "event" ? Route.event(slug) : Route.place(slug)) { Text(i.displayTitle).font(OP.F.headline) }
@@ -247,9 +292,16 @@ struct PlanDetailScreen: View {
 
     private func load() async {
         if state.value == nil { state = .loading }
-        do { state = .loaded(try await app.api.planDetail(planId)); offline = false }
+        let token = UUID(), epoch = app.sessionEpoch
+        request = token
+        do {
+            let detail = try await app.api.planDetail(planId)
+            guard token == request, epoch == app.sessionEpoch else { return }
+            state = .loaded(detail); offline = false
+        }
         catch is CancellationError {}
         catch {
+            guard token == request, epoch == app.sessionEpoch else { return }
             let e = error.asAPIError
             // Keep the copy already in memory when only the network is missing; access errors still clear it.
             if case .offline = e, state.value != nil { offline = true } else { state = .failed(e); offline = false }

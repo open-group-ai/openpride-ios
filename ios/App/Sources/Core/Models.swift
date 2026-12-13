@@ -443,7 +443,10 @@ struct BlockEntry: Decodable, Hashable, Identifiable {
     var rowId: String { "\(kind)-\(id)" }
 }
 struct BlocksResponse: Decodable { let blocks: [BlockEntry] }
-struct NotificationsResponse: Decodable { let notifications: [AppNotification] }
+struct NotificationsResponse: Decodable {
+    let notifications: [AppNotification]
+    let plans: [HistoryPlan]?
+}
 struct SavedResponse: Decodable {
     let events: [Event]
     let organizations: [Organization]
