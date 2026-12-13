@@ -137,7 +137,9 @@ extension APIClient {
     func saved() async throws -> SavedResponse { try await send(.get, "/api/v1/me/saved") }
     func calendar() async throws -> [Event] { try await send(.get, "/api/v1/me/calendar", as: CalendarResponse.self).events }
     func plans() async throws -> [Plan] { try await send(.get, "/api/v1/me/plans", as: PlansResponse.self).plans }
-    func notifications() async throws -> [AppNotification] { try await send(.get, "/api/v1/me/notifications", as: NotificationsResponse.self).notifications }
+    func history(_ filters: HistoryFilter) async throws -> NotificationsResponse {
+        try await send(.get, "/api/v1/me/notifications", query: filters.query)
+    }
     func orgInvites() async throws -> [OrgInvite] { try await send(.get, "/api/v1/me/org-invites", as: OrgInvitesResponse.self).invites }
     func respondToOrgInvite(_ id: String, accept: Bool) async throws -> OrgInviteActionResponse {
         try await send(.post, "/api/v1/me/org-invites/\(id)", body: InviteActionBody(action: accept ? "accept" : "decline"))

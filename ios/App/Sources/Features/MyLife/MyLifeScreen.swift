@@ -300,12 +300,38 @@ struct PlansScreen: View {
 struct NotificationsScreen: View {
     @Environment(AppModel.self) private var app
     @State private var state: LoadState<[AppNotification]> = .idle
+    @State private var filters = HistoryFilter()
+    @State private var plans: [HistoryPlan] = []
+    @State private var request = UUID()
     var body: some View {
         MemberOnly {
             List {
+                Section {
+                    Picker(L("history.category"), selection: $filters.category) {
+                        ForEach(HistoryFilter.categories, id: \.self) { key in Text(Lk("history", key)).tag(key) }
+                    }
+                    if filters.category == "plans" {
+                        Picker(L("history.plan"), selection: $filters.planId) {
+                            Text(L("history.all")).tag("")
+                            ForEach(plans) { plan in Text(plan.title).tag(plan.id) }
+                        }
+                    }
+                    Toggle(L("notifications.unread"), isOn: $filters.unread)
+                    NavigationLink(L("quiet.title")) { QuietHoursScreen(epoch: app.sessionEpoch) }
+                }
                 StateSwitch(state: state, isEmpty: { $0.isEmpty }, emptyTitle: L("notifications.empty"), emptyIcon: "bell", retry: load) { list in
                     ForEach(list) { n in
-                        if n.kind == "saved_search.match" || n.kind == "event.series_update" {
+                        if n.kind == "plan.event_changed" {
+                            if let plan = plans.first(where: { $0.id == n.payload?["planId"]?.stringValue }) {
+                                NavigationLink(value: Route.plan(plan.id)) {
+                                    VStack(alignment: .leading) {
+                                        Text(L(n.payload?["change"]?.stringValue == "cancelled" ? "event.cancelled" : "swap.changed"))
+                                        Text(n.payload?["title"]?.stringValue ?? plan.title)
+                                        Text(L10n.relative(n.createdAt)).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                                    }
+                                }.accessibilityValue(n.readAt == nil ? L("notifications.unread") : "")
+                            } else { Text(L("swap.unavailable")) }
+                        } else if n.kind == "saved_search.match" || n.kind == "event.series_update" {
                             NavigationLink {
                                 if n.kind == "event.series_update" {
                                     SeriesUpdatesScreen(payload: n.payload).id(app.sessionEpoch)
@@ -338,14 +364,16 @@ struct NotificationsScreen: View {
                 ToolbarItem(placement: .primaryAction) {
                     // Icon only, so the screen title is not truncated beside it at large text sizes; the label is
                     // still read by VoiceOver and shown by the Large Content Viewer.
-                    Button { Task { try? await app.api.markNotificationsRead(); await load(); await app.refreshUser() } } label: {
-                        Label(L("notifications.markRead"), systemImage: "checkmark.circle")
-                    }
-                    .labelStyle(.iconOnly)
+                        if filters == HistoryFilter() {
+                        Button { Task { try? await app.api.markNotificationsRead(); await load(); await app.refreshUser() } } label: {
+                            Label(L("notifications.markRead"), systemImage: "checkmark.circle")
+                        }
+                        .labelStyle(.iconOnly)
                     .accessibilityIdentifier("notifications.markRead")
+                    }
                 }
             }
-            .task(id: app.sessionEpoch) { await load() }
+            .task(id: filters) { await load() }
             .refreshable { await load() }
         }
         .navigationTitle(L("mylife.notifications"))
@@ -370,14 +398,22 @@ struct NotificationsScreen: View {
     }
 
     private func load() async {
-        let epoch = app.sessionEpoch
+        let epoch = app.sessionEpoch, token = UUID(), selected = filters
+        request = token
         state = .loading
         do {
-            let notices = try await app.api.notifications()
-            guard !Task.isCancelled, app.sessionEpoch == epoch else { return }
-            state = .loaded(notices)
+            let response = try await app.api.history(selected)
+            guard !Task.isCancelled, request == token, filters == selected, app.sessionEpoch == epoch else { return }
+            plans = response.plans ?? []
+            if !selected.planId.isEmpty && (selected.category != "plans" || !plans.contains { $0.id == selected.planId }) {
+                filters.planId = ""
+                return
+            }
+            state = .loaded(response.notifications)
         } catch {
-            guard !Task.isCancelled, app.sessionEpoch == epoch else { return }
+            guard !Task.isCancelled, request == token, filters == selected, app.sessionEpoch == epoch else { return }
+            plans = []
+            filters.planId = ""
             state = .failed(error.asAPIError)
         }
     }
