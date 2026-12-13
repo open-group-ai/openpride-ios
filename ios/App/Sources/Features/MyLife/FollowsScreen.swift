@@ -27,9 +27,11 @@ struct FollowsScreen: View {
     @ViewBuilder private func content(_ f: FollowsResponse) -> some View {
         Section {
             Text(L("home.forYouHint")).font(OP.F.sub).foregroundStyle(OP.C.sub)
-            if f.isEmpty { Text(L("me.profile.followsNone")).font(OP.F.sub) }
+
             if let error { InlineError(error: error) }
         }
+        PrivateSeriesSection(otherFollowsEmpty: f.isEmpty)
+            .id(app.sessionEpoch)
         if !f.cities.isEmpty {
             FormSection(L("follows.cities")) {
                 ForEach(f.cities) { c in
@@ -92,5 +94,74 @@ struct FollowsScreen: View {
         do { state = .loaded(try await app.api.follows()) }
         catch is CancellationError {}
         catch { state = .failed(error.asAPIError) }
+    }
+}
+
+private struct PrivateSeriesSection: View {
+    let otherFollowsEmpty: Bool
+    @Environment(AppModel.self) private var app
+    @State private var rows: [FollowedSeries] = []
+    @State private var cursor: String?
+    @State private var busy = false
+    @State private var error: APIError?
+
+    var body: some View {
+        FormSection(L("series.followed")) {
+            ForEach(rows) { row in
+                VStack(alignment: .leading, spacing: OP.S.s) {
+                    Text(row.title).font(OP.F.bodyBold)
+                    if let next = row.next, let start = OPJSON.date(next.startsAt) {
+                        NavigationLink(value: Route.event(next.slug)) {
+                            Text(L10n.occurrence(start, tz: next.timezone, allDay: next.allDay == true))
+                        }
+                    } else { Text(L("series.noDates")).font(OP.F.sub) }
+                    if row.alerts == "in_app" {
+                        Button(L(row.muted ? "series.unmute" : "series.mute")) { Task { await change(row, remove: false) } }
+                            .accessibilityHint(row.title).frame(minHeight: OP.S.touch)
+                    }
+                    Button(L("series.stop")) { Task { await change(row, remove: true) } }
+                        .accessibilityHint(row.title).frame(minHeight: OP.S.touch)
+                }.buttonStyle(.borderless).disabled(busy)
+            }
+            if busy { LoadingView() }
+            else if let error { ErrorStateView(error: error, retry: reload) }
+            else if cursor != nil { Button(L("series.more")) { Task { await fetch(reset: false) } } }
+            else if rows.isEmpty { Text(L(otherFollowsEmpty ? "me.profile.followsNone" : "series.empty")).font(OP.F.sub) }
+        }.task(id: app.followsEpoch) { await reload() }
+    }
+
+    private func reload() async { await fetch(reset: true) }
+
+    private func fetch(reset: Bool) async {
+        guard !busy else { return }
+        let epoch = app.sessionEpoch
+        busy = true; error = nil
+        defer { busy = false }
+        do {
+            let page = try await app.api.followedSeries(cursor: reset ? nil : cursor)
+            guard epoch == app.sessionEpoch && !Task.isCancelled else { return }
+            if reset { rows.removeAll() }
+            var seen = Set(rows.map { $0.id })
+            rows.append(contentsOf: page.follows.filter { seen.insert($0.id).inserted })
+            cursor = page.nextCursor
+        } catch is CancellationError {}
+        catch { self.error = error.asAPIError }
+    }
+
+    private func change(_ row: FollowedSeries, remove: Bool) async {
+        guard !busy && app.isSignedIn else { return }
+        let epoch = app.sessionEpoch
+        busy = true; error = nil
+        defer { busy = false }
+        do {
+            if remove {
+                let following = try await app.api.setSeriesFollow(publicId: row.id, following: false)
+                if epoch == app.sessionEpoch && !following { rows.removeAll { $0.id == row.id } }
+            } else {
+                let muted = try await app.api.setSeriesMuted(row.id, muted: !row.muted)
+                if epoch == app.sessionEpoch, let index = rows.firstIndex(where: { $0.id == row.id }) { rows[index].muted = muted }
+            }
+        } catch is CancellationError {}
+        catch { self.error = error.asAPIError }
     }
 }

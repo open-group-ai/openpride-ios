@@ -335,6 +335,8 @@ struct EventDetailScreen: View {
                     }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
             }
+            NavigationLink(L("series.all")) { SeriesDatesScreen(series: series) }
+                .frame(minHeight: OP.S.touch)
             Text(L("series.note")).font(OP.F.sub).foregroundStyle(OP.C.sub)
             if let seriesError { InlineError(error: seriesError) }
             Button(L(followingSeries ? "series.stop" : "series.start")) {
@@ -347,7 +349,7 @@ struct EventDetailScreen: View {
                     defer { seriesBusy = false }
                     do {
                         let value = try await app.api.setSeriesFollow(publicId: series.publicId, following: desired)
-                        if app.sessionEpoch == epoch { followingSeries = value }
+                        if app.sessionEpoch == epoch { followingSeries = value; app.followsDidChange() }
                     } catch {
                         if app.sessionEpoch == epoch { seriesError = error.asAPIError }
                     }
@@ -414,5 +416,50 @@ struct EventDetailScreen: View {
         saved = want
         do { saved = try await app.api.setSaved(kind: "event", id: e.id, saved: want) }
         catch { saved = !want; actionError = error.asAPIError }
+    }
+}
+
+private struct SeriesDatesScreen: View {
+    let series: EventSeries
+    @Environment(AppModel.self) private var app
+    @State private var dates: [SeriesOccurrence] = []
+    @State private var cursor: String?
+    @State private var busy = false
+    @State private var error: APIError?
+
+    var body: some View {
+        List {
+            ForEach(dates) { date in
+                NavigationLink(value: Route.event(date.slug)) {
+                    VStack(alignment: .leading, spacing: OP.S.xs) {
+                        if let start = OPJSON.date(date.startsAt) {
+                            Text(L10n.occurrence(start, tz: date.timezone, allDay: date.allDay == true))
+                        }
+                        Text(L(date.priceStatus == "free" ? "event.free" : date.priceStatus == "paid" ? "event.paid" : "attend.priceUnknown"))
+                            .font(OP.F.sub).foregroundStyle(OP.C.sub)
+                    }
+                }
+            }
+            if busy { LoadingView() }
+            else if let error { ErrorStateView(error: error, retry: load) }
+            else if cursor != nil { Button(L("series.more")) { Task { await load() } } }
+            else if dates.isEmpty { Text(L("series.noDates")) }
+        }
+        .opReadableListWidth()
+        .navigationTitle(series.title)
+        .task { if dates.isEmpty { await load() } }
+    }
+
+    private func load() async {
+        guard !busy else { return }
+        busy = true; error = nil
+        defer { busy = false }
+        do {
+            let page = try await app.api.seriesDates(series.publicId, cursor: cursor)
+            var seen = Set(dates.map { $0.id })
+            dates.append(contentsOf: page.dates.filter { seen.insert($0.id).inserted })
+            cursor = page.nextCursor
+        } catch is CancellationError {}
+        catch { self.error = error.asAPIError }
     }
 }
