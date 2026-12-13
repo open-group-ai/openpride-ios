@@ -147,7 +147,29 @@ struct EventListingSource: Codable, Hashable, Sendable {
     let lastSeenAt: String?
 }
 
+struct SeriesOccurrence: Decodable, Identifiable {
+    let id: String
+    let slug: String
+    let startsAt: String
+    let timezone: String?
+    let allDay: Bool?
+    let priceStatus: String?
+}
+
+struct EventSeries: Decodable {
+    let publicId: String
+    let title: String
+    let nearestEligible: SeriesOccurrence?
+    let otherDates: [SeriesOccurrence]
+
+    var dates: [SeriesOccurrence] {
+        guard let nearestEligible else { return otherDates }
+        return [nearestEligible] + otherDates.filter { $0.id != nearestEligible.id }
+    }
+}
+
 struct EventViewer: Decodable, Hashable {
+    let followingSeries: Bool?
     let rsvp: String?
     let isOrganizer: Bool?
     let saved: Bool?
@@ -169,6 +191,7 @@ struct VolunteerSignupResponse: Decodable { let signedUp: Bool }
 
 struct EventsResponse: Decodable { let events: [Event] }
 struct EventDetailResponse: Decodable {
+    let series: EventSeries?
     let event: Event
     let viewer: EventViewer?
     let waitlist: Int?

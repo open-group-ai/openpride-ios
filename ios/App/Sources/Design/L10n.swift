@@ -26,6 +26,11 @@ enum L10n {
         if let tz, let zone = TimeZone(identifier: tz) { style.timeZone = zone }
         return d.formatted(style)
     }
+    static func occurrence(_ date: Date, tz: String?, allDay: Bool) -> String {
+        var style = Date.FormatStyle(date: .abbreviated, time: allDay ? .omitted : .shortened)
+        if let tz, let zone = TimeZone(identifier: tz) { style.timeZone = zone }
+        return date.formatted(style)
+    }
     static func day(_ d: Date?) -> String {
         guard let d else { return "" }
         return d.formatted(.dateTime.day().month(.abbreviated).year())

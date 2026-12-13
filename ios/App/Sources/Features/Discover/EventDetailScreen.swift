@@ -6,6 +6,9 @@ struct EventDetailScreen: View {
     @State private var state: LoadState<EventDetailResponse> = .idle
     @State private var rsvp: String?
     @State private var saved = false
+    @State private var followingSeries = false
+    @State private var seriesBusy = false
+    @State private var seriesError: APIError?
     @State private var busy = false
     @State private var actionError: APIError?
     /// Reused when the same RSVP intent is retried after a failure, so the server applies it once.
@@ -29,7 +32,7 @@ struct EventDetailScreen: View {
         .background(OP.C.bg)
         .navigationTitle(state.value?.event.title ?? L("event.title"))
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: app.sessionEpoch) { await load() }
+        .task(id: app.sessionEpoch) { state = .loading; seriesError = nil; followingSeries = false; await load() }
         .refreshable { await load() }
         .sheet(isPresented: $showReport) {
             if let e = state.value?.event { ReportSheet(targetKind: "event", targetId: e.id) }
@@ -100,6 +103,7 @@ struct EventDetailScreen: View {
 
             if let sources = e.alsoListedBy, !sources.isEmpty { alsoListedBy(sources) }
 
+            if let series = d.series { seriesOptions(series) }
             actions(d)
 
             if let s = e.summary, !s.isEmpty { Text(s).font(OP.F.bodyBold) }
@@ -316,11 +320,50 @@ struct EventDetailScreen: View {
         return L10n.dateTime(s, tz: e.timezone)
     }
 
+    private func seriesOptions(_ series: EventSeries) -> some View {
+        VStack(alignment: .leading, spacing: OP.S.m) {
+            SectionHeader(title: series.title)
+            ForEach(series.dates) { date in
+                NavigationLink(value: Route.event(date.slug)) {
+                    VStack(alignment: .leading, spacing: OP.S.xs) {
+                        if date.id == series.nearestEligible?.id { Text(L("series.nearest")).font(OP.F.sub) }
+                        if let start = OPJSON.date(date.startsAt) {
+                            Text(L10n.occurrence(start, tz: date.timezone, allDay: date.allDay == true)).font(OP.F.bodyBold)
+                        }
+                        Text(L(date.priceStatus == "free" ? "event.free" : date.priceStatus == "paid" ? "event.paid" : "attend.priceUnknown"))
+                            .font(OP.F.sub).foregroundStyle(OP.C.sub)
+                    }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+            }
+            Text(L("series.note")).font(OP.F.sub).foregroundStyle(OP.C.sub)
+            if let seriesError { InlineError(error: seriesError) }
+            Button(L(followingSeries ? "series.stop" : "series.start")) {
+                guard app.isSignedIn else { app.presentSignIn(); return }
+                let epoch = app.sessionEpoch
+                let desired = !followingSeries
+                seriesBusy = true
+                seriesError = nil
+                Task {
+                    defer { seriesBusy = false }
+                    do {
+                        let value = try await app.api.setSeriesFollow(publicId: series.publicId, following: desired)
+                        if app.sessionEpoch == epoch { followingSeries = value }
+                    } catch {
+                        if app.sessionEpoch == epoch { seriesError = error.asAPIError }
+                    }
+                }
+            }.disabled(seriesBusy)
+        }.opCard()
+    }
+
     private func load() async {
+        let epoch = app.sessionEpoch
         if state.value == nil { state = .loading }
         do {
             let d = try await app.api.event(ref)
+            guard epoch == app.sessionEpoch && !Task.isCancelled else { return }
             state = .loaded(d)
+            followingSeries = d.viewer?.followingSeries ?? false
             rsvp = d.viewer?.rsvp
             saved = d.viewer?.saved ?? false
         } catch is CancellationError {
