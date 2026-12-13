@@ -28,7 +28,7 @@ struct TextBody: Encodable { let body: String }
 struct VoteBody: Encodable { let option: Int }
 struct BlockBody: Encodable { let kind: String }
 struct DeleteBody: Encodable { let confirm: String }
-struct ConciergeBody: Encodable { let message: String; let runId: String?; let locale: String?; let city: String? }
+struct ConciergeBody: Encodable { let message: String; let runId: String?; let locale: String?; let city: String?; var tz: String? = nil }
 struct ConfirmBody: Encodable { let actions: [Int] }
 /// `{}` signs up; `{"leave":true}` leaves (nil is omitted from the body).
 struct VolunteerSignupBody: Encodable { let leave: Bool? }
@@ -153,7 +153,12 @@ extension APIClient {
 
     // Concierge
     func concierge(message: String, runId: String?, locale: String?, city: String?) async throws -> ConciergeResponse {
-        try await send(.post, "/api/v1/concierge", body: ConciergeBody(message: message, runId: runId, locale: locale, city: city))
+        try await send(.post, "/api/v1/concierge", body: ConciergeBody(message: message, runId: runId, locale: locale, city: city, tz: TimeZone.current.identifier))
+    }
+    func cancelConcierge(runId: String) async throws {
+        struct Response: Decodable { let ok: Bool }
+        let result: Response = try await send(.post, "/api/v1/concierge/\(runId)/cancel")
+        guard result.ok else { throw APIError.conflict("nothing_to_confirm") }
     }
     func confirmConcierge(runId: String, actions: [Int]) async throws -> ConciergeReceipt {
         try await send(.post, "/api/v1/concierge/\(runId)/confirm", body: ConfirmBody(actions: actions))

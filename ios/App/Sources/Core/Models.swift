@@ -469,10 +469,12 @@ struct ProposedAction: Codable, Hashable, Sendable {
     let uncertain: [String]?
 
     /// Drafts go to the organiser form on the web; the API never executes them silently.
-    var isExecutable: Bool { type != "create_event_draft" }
+    var isExecutable: Bool { ["save_event", "rsvp_event", "create_plan"].contains(type) }
 }
 
 struct ConciergeResponse: Decodable {
+    let intent: JSONValue?
+    let resolved: JSONValue?
     let runId: String?
     let reply: String
     let ai: Bool

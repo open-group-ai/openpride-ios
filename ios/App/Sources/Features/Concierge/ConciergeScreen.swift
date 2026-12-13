@@ -12,6 +12,7 @@ final class ConciergeModel {
         var selected: Set<Int> = []
         var receipt: ConciergeReceipt?
         var confirming = false
+        var cancelled = false
         var confirmError: APIError?
     }
 
@@ -22,7 +23,7 @@ final class ConciergeModel {
 
     func send(api: APIClient, city: String?) async {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !sending else { return }
+        guard !text.isEmpty, !sending, turns.last?.confirming != true else { return }
         input = ""
         sending = true
         turns.append(Turn(user: text))
@@ -30,15 +31,35 @@ final class ConciergeModel {
         defer { sending = false }
         do {
             let r = try await api.concierge(message: String(text.prefix(2000)), runId: runId, locale: L10n.apiLocale, city: city)
-            if let id = r.runId { runId = id }
+            runId = r.runId
             turns[index].response = r
         } catch {
             turns[index].error = error.asAPIError
         }
     }
 
+    // Action indexes are meaningful only within the immutable response they came from.
+    func currentRun(_ index: Int) -> String? {
+        guard !sending, turns.indices.last == index, let turn = turns.last,
+              !turn.confirming, !turn.cancelled, turn.receipt == nil,
+              let id = turn.response?.runId, id == runId else { return nil }
+        return id
+    }
+
+    func cancel(turn index: Int, api: APIClient) async {
+        guard let id = currentRun(index) else { return }
+        turns[index].confirming = true
+        turns[index].confirmError = nil
+        defer { turns[index].confirming = false }
+        do {
+            try await api.cancelConcierge(runId: id)
+            turns[index].cancelled = true
+            turns[index].selected = []
+        } catch { turns[index].confirmError = error.asAPIError }
+    }
+
     func confirm(turn index: Int, api: APIClient) async {
-        guard turns.indices.contains(index), let runId, !turns[index].selected.isEmpty else { return }
+        guard let runId = currentRun(index), !turns[index].selected.isEmpty else { return }
         turns[index].confirming = true
         turns[index].confirmError = nil
         defer { turns[index].confirming = false }
@@ -91,6 +112,7 @@ struct ConciergeScreen: View {
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("common.close")) { dismiss() }.accessibilityIdentifier("concierge.close") } }
         }
+        .onChange(of: app.sessionEpoch) { model = ConciergeModel() }
     }
 
     private var intro: some View {
@@ -136,7 +158,7 @@ struct ConciergeScreen: View {
             Button { Task { await model.send(api: app.api, city: app.user?.city) } } label: {
                 Image(systemName: "arrow.up.circle.fill").font(.title).frame(width: OP.S.touch, height: OP.S.touch)
             }
-            .disabled(model.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.sending)
+            .disabled(model.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.sending || model.turns.last?.confirming == true)
             .accessibilityLabel(L("concierge.send"))
         }
         .padding(OP.S.s)
@@ -221,6 +243,10 @@ private struct TurnView: View {
                 NavigationLink(value: Route.news(n.id)) { NewsRow(item: n) }.buttonStyle(.plain)
             }
 
+            if model.currentRun(index) != nil, r.events.isEmpty, r.steps?.contains(where: { $0.label == "searched_events" }) == true,
+               let scope = WatchScope.suggested(intent: r.intent, resolved: r.resolved) {
+                WatchLink(scope: scope)
+            }
             if !r.proposedActions.isEmpty { actions(r) }
             else if r.signedIn == false && !r.events.isEmpty {
                 Button(L("concierge.signInForActions")) { app.presentSignIn() }.buttonStyle(.opSecondary)
@@ -245,19 +271,34 @@ private struct TurnView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L("concierge.action.\(a.type)")).font(OP.F.captionBold).foregroundStyle(OP.C.sub)
                             Text(a.label).font(OP.F.sub)
+                            if a.type == "create_plan" {
+                                if let title = a.title { Text(title).font(OP.F.bodyBold) }
+                                if let notes = a.notes, !notes.isEmpty { Text(notes).font(OP.F.sub) }
+                                if let start = a.startsOn { Text(start).font(OP.F.sub) }
+                                ForEach(r.events.filter { a.eventIds?.contains($0.id) == true }) { event in
+                                    Text(event.title + " · " + L10n.dateTime(OPJSON.date(event.startsAt), tz: event.timezone))
+                                }
+                            }
                         }
                     }
                     .tint(OP.C.accent)
                     .frame(minHeight: OP.S.touch)
-                    .disabled(turn.receipt != nil || turn.confirming)
+                    .disabled(model.currentRun(index) == nil)
                 } else {
                     Label(Lf("concierge.action.draftNote %@", a.label), systemImage: "doc.badge.ellipsis").font(OP.F.sub).foregroundStyle(OP.C.sub)
                 }
             }
-            if let e = turn.confirmError { InlineError(error: e) }
+            if let e = turn.confirmError {
+                if ["proposal_changed", "nothing_to_confirm"].contains(e.code) { Text(L("watch.conflict")) }
+                else { InlineError(error: e) }
+            }
             if let receipt = turn.receipt {
                 ReceiptView(receipt: receipt)
-            } else {
+            } else if turn.cancelled {
+                Text(L("watch.cancelledNote"))
+            } else if r.runId != model.runId || index != model.turns.indices.last {
+                Text(L("watch.superseded"))
+            } else if r.proposedActions.contains(where: { $0.isExecutable }) {
                 Button {
                     Task { await model.confirm(turn: index, api: app.api) }
                 } label: {
@@ -265,8 +306,11 @@ private struct TurnView: View {
                     else { Text(Lf("concierge.confirm %lld", turn.selected.count)) }
                 }
                 .buttonStyle(.opPrimary)
-                .disabled(turn.selected.isEmpty || turn.confirming || model.runId == nil)
+                .disabled(turn.selected.isEmpty || model.currentRun(index) == nil)
                 .accessibilityIdentifier("concierge.confirm")
+                Button(L("watch.cancelActions")) { Task { await model.cancel(turn: index, api: app.api) } }
+                    .disabled(model.currentRun(index) == nil)
+                    .frame(minHeight: OP.S.touch)
             }
         }
         .padding(.top, OP.S.xs)
