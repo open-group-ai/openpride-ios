@@ -35,6 +35,7 @@ struct DiscoverScreen: View {
                 }
                 .buttonStyle(.plain)
                 filterBar
+                WatchLink(scope: WatchScope(city: filters.city, category: filters.category.isEmpty ? nil : filters.category, free: filters.free))
                 StateSwitch(state: events, isEmpty: { $0.isEmpty }, emptyTitle: L("events.empty.title"),
                             emptyMessage: filters.activeCount > 0 ? L("events.empty.filtered") : L("events.empty.message"),
                             emptyIcon: "calendar", retry: load) { list in
