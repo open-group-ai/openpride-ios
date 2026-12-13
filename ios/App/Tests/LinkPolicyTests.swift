@@ -71,7 +71,10 @@ final class LinkPolicyTests: XCTestCase {
         XCTAssertEqual(LinkPolicy.captureRefusal("https://organizer.example-pride.org/event#pwd=synthetic"), "private_url")
         XCTAssertNil(LinkPolicy.captureRefusal("https://lisboa-pride-example.pt/events/book-club"))
         XCTAssertNil(LinkPolicy.captureRefusal("https://zoom.us/webinar/register/WN_synthetic000"))
-        XCTAssertNil(LinkPolicy.captureRefusal("http://organizer.example-pride.org/event"))
+        XCTAssertEqual(LinkPolicy.captureRefusal("http://organizer.example-pride.org/event"), "invalid_url")
+        for host in ["service.onion", "localhost.localdomain", "router.home.arpa", "dev.openpride.run"] {
+            XCTAssertEqual(LinkPolicy.captureRefusal("https://\(host)/event"), "private_url")
+        }
     }
 
     @MainActor

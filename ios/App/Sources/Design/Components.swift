@@ -228,6 +228,9 @@ struct EventCard: View {
         VStack(alignment: .leading, spacing: OP.S.xs) {
             AdaptiveRow {
                 if let c = event.category { Badge(text: L10n.category(c), tone: .accent) }
+                if event.attendFormat == .online || event.attendFormat == .hybrid {
+                    Badge(text: L(event.attendFormat.labelKey), systemImage: "globe")
+                }
                 if event.isDemo == true { DemoBadge() }
                 if event.isCancelled { Badge(text: L("event.cancelled"), tone: .warning) }
             }
@@ -276,11 +279,15 @@ struct EmptyStateView: View {
     var message: String? = nil
     var systemImage: String = "sparkles"
     var body: some View {
-        ContentUnavailableView {
-            Label(title, systemImage: systemImage)
-        } description: {
-            if let message { Text(message) }
+        VStack(spacing: OP.S.s) {
+            Image(systemName: systemImage).font(.title).accessibilityHidden(true)
+            Text(title).font(OP.F.headline).accessibilityAddTraits(.isHeader)
+            if let message { Text(message).font(OP.F.body).foregroundStyle(OP.C.sub) }
         }
+        .multilineTextAlignment(.center)
+        .lineLimit(nil)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding()
         .frame(minHeight: 200)
     }
 }
@@ -291,17 +298,20 @@ struct ErrorStateView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        ContentUnavailableView {
-            Label(title, systemImage: icon)
-        } description: {
-            Text(message)
-        } actions: {
+        VStack(spacing: OP.S.s) {
+            Image(systemName: icon).font(.title).accessibilityHidden(true)
+            Text(title).font(OP.F.headline).accessibilityAddTraits(.isHeader)
+            Text(message).font(OP.F.body).foregroundStyle(OP.C.sub)
             if error == .unauthorized {
-                Button(L("auth.signIn")) { app.presentSignIn() }.buttonStyle(.opPrimary).frame(maxWidth: 240)
+                Button(L("auth.signIn")) { app.presentSignIn() }.buttonStyle(.opPrimary)
             } else if let retry {
-                Button(L("state.retry")) { Task { await retry() } }.buttonStyle(.opSecondary).frame(maxWidth: 240)
+                Button(L("state.retry")) { Task { await retry() } }.buttonStyle(.opSecondary)
             }
         }
+        .multilineTextAlignment(.center)
+        .lineLimit(nil)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding()
         .frame(minHeight: 220)
     }
 

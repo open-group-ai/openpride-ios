@@ -34,15 +34,22 @@ enum L10n {
         guard let d = OPJSON.date(s) else { return "" }
         return d.formatted(.relative(presentation: .named))
     }
+    static func languages(_ tags: [String]) -> String {
+        let locale = Locale(identifier: apiLocale)
+        return tags.compactMap { AttendRules.language($0, locale: locale) }.joined(separator: ", ")
+    }
+
     static func price(_ e: Event) -> String {
-        if e.isFree == true { return L("event.free") }
+        if e.priceStatus == "unknown" { return L("attend.priceUnknown") }
+        if e.priceStatus == "free" || (e.priceStatus == nil && e.isFree == true) { return L("event.free") }
+        guard e.currency?.nilIfEmpty != nil else { return L(e.priceStatus == "paid" ? "event.paid" : "attend.priceUnknown") }
         let cur = e.currency ?? "EUR"
         let fmt: (Double) -> String = { $0.formatted(.currency(code: cur).precision(.fractionLength(0...2))) }
         switch (e.costMin?.value, e.costMax?.value) {
         case let (min?, max?) where max > min: return "\(fmt(min))–\(fmt(max))"
         case let (min?, _): return fmt(min)
         case let (_, max?): return fmt(max)
-        default: return L("event.paid")
+        default: return L(e.priceStatus == "paid" ? "event.paid" : "attend.priceUnknown")
         }
     }
     static func category(_ c: String?) -> String {

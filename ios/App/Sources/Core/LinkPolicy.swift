@@ -1,6 +1,6 @@
 import Foundation
 
-// Meeting-link policy v1 (OP-EVO-2026-12-09-03 §2.1): Swift port of `packages/shared/src/linkPolicy.ts` in the
+// Public-link policy v2 (OP-EVO-2026-12-09-03 §2.1): Swift port of `packages/shared/src/linkPolicy.ts` in the
 // OpenPride web repo. Same rules, same class/reason strings, same vectors (`Tests/Fixtures/linkPolicy.vectors.json`,
 // a verbatim copy). Compiled into the app and the Share Extension; Foundation only.
 //
@@ -39,6 +39,7 @@ enum LinkReason: String, Equatable, Sendable {
     case nestedMeetingLink = "nested_meeting_link"
     case notHttps = "not_https"
     case invalidURL = "invalid_url"
+    case nonPublicHost = "non_public_host"
 }
 
 struct LinkVerdict: Equatable, Sendable {
@@ -52,7 +53,7 @@ struct LinkVerdict: Equatable, Sendable {
 }
 
 enum LinkPolicy {
-    static let version = 1
+    static let version = 2
     /// Stable user-facing hint returned with every refusal (the API sends the same text).
     static let meetingLinkHint = "Use the public event page"
 
@@ -73,18 +74,28 @@ enum LinkPolicy {
         var host = u.hostname
         if host.hasSuffix(".") { host.removeLast() }
         host = host.lowercased()
+        let reserved = ["localhost", "localdomain", "local", "internal", "intranet", "lan",
+                        "home", "corp", "test", "invalid", "example", "onion", "arpa",
+                        "dev.openpride.run", "staging.openpride.run", "qa.openpride.run"]
+        let labels = host.components(separatedBy: ".")
+        let last = labels.last ?? ""
+        if labels.count < 2 || host.contains(":") || host.hasPrefix("localhost.") ||
+            labels.contains(where: { $0.isEmpty || $0.count > 63 }) ||
+            last.allSatisfy({ $0.isNumber }) || (last.hasPrefix("0x") && last.dropFirst(2).allSatisfy({ $0.isHexDigit })) ||
+            reserved.contains(where: { onHost(host, $0) }) {
+            return LinkVerdict(.invalid, .nonPublicHost)
+        }
         let path = lpDecodeDeep(u.pathname)
         let hashBody = lpString(u.hash.unicodeScalars.dropFirst())
         let provider = providerFor(host)
-        if let p = provider {
-            if let register = p.register, register.lpTest(path), !hasSecret(u) { return LinkVerdict(.publicRegistration, nil) }
+        if let p = provider, p.register?.lpTest(path) != true {
             if p.join.lpTest(path) || p.join.lpTest(lpDecodeDeep(u.pathname + hashBody)) {
                 return LinkVerdict(.privateAccess, .meetingLink)
             }
         }
         if hasSecret(u) { return LinkVerdict(.privateAccess, .credential) }
         let onConferenceHost = provider != nil || conferenceRoots.contains(where: { onHost(host, $0) })
-        if !u.port.isEmpty && u.port != "80" && u.port != "443" && onConferenceHost {
+        if !u.port.isEmpty {
             return LinkVerdict(.privateAccess, .alternatePort)
         }
         // Nested links (redirect wrappers such as ?url= / ?q= / ?u=, encoded paths): classify what they point to.
@@ -97,11 +108,13 @@ enum LinkPolicy {
                 let d = lpDecodeDeep(c)
                 if Rx.nestedScheme.lpTest(d) {
                     let v = classifyLink(d, depth: depth + 1)
+                    if v.linkClass == .invalid { return v }
                     if v.linkClass == .privateAccess || v.linkClass == .ambiguous { return LinkVerdict(v.linkClass, .nestedMeetingLink) }
                 }
                 if Rx.passcodeText.lpTest(d) && Rx.meetingWord.lpTest(d) { return LinkVerdict(.privateAccess, .meetingPasscode) }
             }
         }
+        if u.scheme == "https", provider?.register?.lpTest(path) == true { return LinkVerdict(.publicRegistration, nil) }
         if shorteners.contains(where: { onHost(host, $0) }) { return LinkVerdict(.ambiguous, .shortener) }
         if onConferenceHost {
             // A provider's marketing root is harmless but never an event page; anything else on a conference host is unproven.
@@ -144,14 +157,15 @@ enum LinkPolicy {
         let v = lpTrim(input)
         guard !v.isEmpty else { return nil }
         if v.unicodeScalars.contains(where: lpIsJSSpace) {
-            guard let reason = findPrivateAccess(v) else { return nil }
+            guard let reason = findPrivateAccess(v) else { return "invalid_url" }
             return reason == .credential || reason == .userinfo ? "private_url" : "meeting_link"
         }
         let c = classifyLink(v)
         switch c.linkClass {
         case .ambiguous: return "meeting_link"
         case .privateAccess: return c.reason == .credential || c.reason == .userinfo ? "private_url" : "meeting_link"
-        case .publicListing, .publicRegistration, .invalid: return nil
+        case .publicListing, .publicRegistration: return nil
+        case .invalid: return c.reason == .nonPublicHost ? "private_url" : "invalid_url"
         }
     }
 

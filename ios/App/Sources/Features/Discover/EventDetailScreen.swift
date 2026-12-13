@@ -80,7 +80,7 @@ struct EventDetailScreen: View {
                 info("eurosign.circle", L10n.price(e))
                 if let age = e.ageSuitability, age != "all" { info("person.badge.shield.checkmark", Lf("event.age %@", age)) }
                 else { info("person.3", L("event.allAges")) }
-                if let langs = e.languages, !langs.isEmpty { info("character.bubble", langs.joined(separator: ", ")) }
+                if let langs = e.languages, !langs.isEmpty { info("character.bubble", L10n.languages(langs)) }
                 if let acc = e.accessibility, !acc.isEmpty { info("figure.roll", acc.map { $0.replacingOccurrences(of: "_", with: " ") }.joined(separator: ", ")) }
                 if e.familyFriendly == true { info("figure.2.and.child.holdinghands", L("event.family")) }
                 if e.alcoholFree == true { info("drop", L("event.alcoholFree")) }
@@ -106,7 +106,7 @@ struct EventDetailScreen: View {
             if let desc = e.description, !desc.isEmpty { Text(desc).font(OP.F.body).foregroundStyle(OP.C.ink) }
 
             // Ways to attend: hidden when the format is unknown, or for a plain in-person event without options.
-            AttendOptionsSection(event: e) { safari = IdentifiableURL(url: $0) }
+            if !e.isCancelled { AttendOptionsSection(event: e) { safari = IdentifiableURL(url: $0) } }
 
             // Absent (switched off) or empty → nothing is shown.
             if let p = e.practical, !p.isEmpty {
@@ -195,7 +195,7 @@ struct EventDetailScreen: View {
     @ViewBuilder private func actions(_ d: EventDetailResponse) -> some View {
         let e = d.event
         VStack(alignment: .leading, spacing: OP.S.s) {
-            if e.isExternal {
+            if e.isExternal && !e.isCancelled {
                 VStack(alignment: .leading, spacing: OP.S.xs) {
                     Label(e.sourceKind == "openparty" ? L("event.source.openparty") : L("event.source.external"), systemImage: "arrow.up.right.square")
                         .font(OP.F.subBold)
@@ -208,7 +208,7 @@ struct EventDetailScreen: View {
                 rsvpBlock(d)
             }
             if let actionError { InlineError(error: actionError) }
-            if app.isSignedIn {
+            if app.isSignedIn && !e.isCancelled {
                 Button { showAddToPlan = true } label: { Label(L("addToPlan.action"), systemImage: "list.bullet.rectangle.portrait") }
                     .buttonStyle(.opSecondary)
                     .accessibilityIdentifier("event.addToPlan")
@@ -218,12 +218,12 @@ struct EventDetailScreen: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: OP.S.s) {
                     saveButton(e, compact: true)
-                    calendarMenu(d, compact: true)
+                    if !e.isCancelled { calendarMenu(d, compact: true) }
                     shareButton(e, compact: true)
                 }
                 VStack(spacing: OP.S.s) {
                     saveButton(e, compact: false)
-                    calendarMenu(d, compact: false)
+                    if !e.isCancelled { calendarMenu(d, compact: false) }
                     shareButton(e, compact: false)
                 }
             }
