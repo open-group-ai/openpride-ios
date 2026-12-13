@@ -505,3 +505,28 @@ struct ConciergeReceipt: Decodable, Hashable {
     let executedAt: String
     let results: [ReceiptResult]
 }
+
+struct FollowedSeries: Decodable, Identifiable {
+    struct Next: Decodable {
+        let slug: String
+        let startsAt: String
+        let timezone: String?
+        let allDay: Bool?
+    }
+    let publicId: String
+    var id: String { publicId }
+    let title: String
+    var muted: Bool
+    let alerts: String
+    let next: Next?
+}
+
+struct SeriesFollowsPage: Decodable {
+    let follows: [FollowedSeries]
+    let nextCursor: String?
+}
+
+struct SeriesDatesPage: Decodable {
+    let dates: [SeriesOccurrence]
+    let nextCursor: String?
+}
