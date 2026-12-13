@@ -266,7 +266,7 @@ struct CaptureScreen: View {
                     .textSelection(.enabled)
             }
             .accessibilityElement(children: .combine)
-            if let url = URL(string: c.url), url.scheme == "https" {
+            if LinkPolicy.captureRefusal(c.url) == nil, let url = URL(string: c.url), url.scheme == "https" {
                 Button { safari = IdentifiableURL(url: url) } label: { Label(L("capture.openSource"), systemImage: "safari") }
                     .frame(minHeight: OP.S.touch)
                     .accessibilityHint(L("a11y.opensWebsite"))
@@ -285,10 +285,11 @@ struct CaptureScreen: View {
             receiptSection(c)
         case .addMatchedToPlan:
             if let e = c.event { Section { EventFactsView(event: e) } }
-            planSection(c)
+            if CaptureFlow.canConfirm(c, hasUnsavedEdits: false) { planSection(c) }
+            else if c.event?.isCancelled != true { Section { Text(L("capability.unavailable")) } }
         case .completeDraft, .fillManually:
             draftSections(c)
-            planSection(c)
+            if c.fields.cancelled != true && c.state != .unknown { planSection(c) }
         default:
             EmptyView()
         }
