@@ -281,9 +281,9 @@ final class SignedInAccessibilityAuditTests: AccessibilityAuditCase {
 
     private func auditConcierge() throws {
         select(.home)
-        let open = element("concierge.toolbar")
+        let open = element("concierge.entry")
         XCTAssertTrue(open.waitForExistence(timeout: 10))
-        open.tap()
+        tapReachably(open)
         settle()
         XCTAssertTrue(element("concierge.input").waitForExistence(timeout: 10))
         if !largeText {

@@ -11676,6 +11676,29 @@
         }
       }
     },
+    "home.join.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar sessão ou criar conta"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in or create an account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar sesión o crear una cuenta"
+          }
+        }
+      }
+    },
     "home.join.message": {
       "extractionState": "manual",
       "localizations": {
