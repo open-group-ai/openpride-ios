@@ -1,6 +1,6 @@
 import XCTest
 
-/// "Ways to attend" on a hybrid dev event (`porto-hybrid-qaa252a0`: in person + online), opened by
+/// "Ways to attend" on a hybrid dev event (`fx-hybrid-circle-1`: in person + online), opened by
 /// `-OPInitialLink`, at the default text size and at the largest accessibility size (AX XXXL).
 ///
 /// Unlike `AccessibilityAuditTests`, the audit here uses a strict filter: it ignores only findings on elements
@@ -15,9 +15,9 @@ import XCTest
 /// Every audit runs at default and AX XXXL size, in light and in dark appearance (`XCUIDevice.appearance`).
 @MainActor
 final class AttendOptionsUITests: AccessibilityAuditCase {
-    private let eventLink = "openpride://events/porto-hybrid-qaa252a0"
+    private let eventLink = "openpride://events/fx-hybrid-circle-1"
     /// In person only, with the online option withdrawn ("Online option withdrawn").
-    private let withdrawnLink = "openpride://events/lisbon-hybrid-qaa252a0"
+    private let withdrawnLink = "openpride://events/fx-withdrawn-online"
     private static let xxxl = "UICTContentSizeCategoryAccessibilityXXXL"
     /// Every text size and appearance the audits run in: default and AX XXXL, light and dark.
     private static let variants: [(size: String?, dark: Bool)] = [(nil, false), (xxxl, false), (nil, true), (xxxl, true)]
@@ -54,8 +54,16 @@ final class AttendOptionsUITests: AccessibilityAuditCase {
         }
         let handshake = URL(fileURLWithPath: dir)
         defer { try? Data("done".utf8).write(to: handshake.appendingPathComponent("done")) }
+        guard let changeSlug = ProcessInfo.processInfo.environment["OP_CHANGE_SLUG"],
+              changeSlug.range(of: "^[a-z0-9-]+$", options: .regularExpression) != nil else {
+            throw XCTSkip("Provide a separate mutable hybrid event via TEST_RUNNER_OP_CHANGE_SLUG")
+        }
+        let initial = try XCTUnwrap(SyntheticDevAccount.inPersonRegistration(slug: changeSlug))
+        guard initial == "optional" || initial == "walk_in" else {
+            return XCTFail("The host change needs an event without mandatory registration")
+        }
+        let eventLink = "openpride://events/\(changeSlug)"
         let account = try SyntheticDevAccount.register()
-        print("A11Y-AUDIT synthetic account (left for dev cleanup): \(account.email)")
         launch(largeText: false)
         signIn(account)
         app.terminate()
@@ -67,7 +75,7 @@ final class AttendOptionsUITests: AccessibilityAuditCase {
         var changed = false
         for _ in 0..<60 where !changed {
             Thread.sleep(forTimeInterval: 3)
-            changed = SyntheticDevAccount.inPersonRegistration(slug: "porto-hybrid-qaa252a0") == "required"
+            changed = SyntheticDevAccount.inPersonRegistration(slug: changeSlug) == "required"
         }
         XCTAssertTrue(changed, "The host-side change did not reach the dev API within 3 minutes")
         if changed {
@@ -94,7 +102,6 @@ final class AttendOptionsUITests: AccessibilityAuditCase {
 
     func testPrivateChoiceSignedIn() throws {
         let account = try SyntheticDevAccount.register()
-        print("A11Y-AUDIT synthetic account (left for dev cleanup): \(account.email)")
         launch(largeText: false)
         signIn(account)
         for v in Self.variants {
@@ -193,7 +200,7 @@ final class AttendOptionsUITests: AccessibilityAuditCase {
     /// Waits for the event detail, then scrolls until `identifier` (inside Ways to attend) is on screen.
     private func openWaysToAttend(scrollTo identifier: String) throws -> XCUIElement {
         let scroll = app.scrollViews["event.detail"]
-        XCTAssertTrue(scroll.waitForExistence(timeout: 30), "event detail did not open")
+        _ = try XCTUnwrap(scroll.waitForExistence(timeout: 30) ? scroll : nil, "event detail did not open")
         waitForLoadingToFinish()
         let title = element("event.attend").staticTexts.firstMatch
         let target = element(identifier)
@@ -367,15 +374,14 @@ struct SyntheticDevAccount {
         req.httpBody = try JSONSerialization.data(withJSONObject: [
             "email": account.email, "password": account.password,
             "displayName": "QA iOS attend (synthetic, delete me)", "acceptTerms": true])
-        final class Box: @unchecked Sendable { var status = 0; var text = "" }
+        final class Box: @unchecked Sendable { var status = 0 }
         let box = Box(), done = DispatchSemaphore(value: 0)
-        URLSession(configuration: .ephemeral).dataTask(with: req) { data, response, _ in
+        URLSession(configuration: .ephemeral).dataTask(with: req) { _, response, _ in
             box.status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            box.text = String(decoding: (data ?? Data()).prefix(300), as: UTF8.self)
             done.signal()
         }.resume()
         _ = done.wait(timeout: .now() + 45)
-        guard box.status == 200 else { throw XCTSkip("dev sign-up returned \(box.status): \(box.text)") }
+        guard box.status == 200 else { throw XCTSkip("dev sign-up returned \(box.status)") }
         return account
     }
 
