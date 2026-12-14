@@ -99,7 +99,7 @@ struct HomeScreen: View {
                 Text(L("home.join.title")).font(OP.F.h3)
                 Text(L("home.join.message")).font(OP.F.sub).foregroundStyle(OP.C.sub)
                     .accessibilityIdentifier("home.join.message")
-                Button(L("auth.signIn")) { app.presentSignIn() }.buttonStyle(.opPrimary)
+                Button(L("home.join.action")) { app.presentSignIn() }.buttonStyle(.opPrimary)
                     .accessibilityIdentifier("home.signIn")
             }.opCard()
         }

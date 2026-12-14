@@ -55,14 +55,25 @@ struct RootView: View {
                 }
             }
             .navigationTitle("OpenPride")
-            .safeAreaInset(edge: .top) { PrideBar(height: 3).padding(.horizontal, OP.S.m) }
+            .labelStyle(SidebarLabelStyle())
         } detail: {
             TabRoot(tab: app.selectedTab).id(app.selectedTab)
         }
     }
 }
 
-/// One tab's navigation stack, with the concierge in the toolbar.
+private struct SidebarLabelStyle: LabelStyle {
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 32
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 12) {
+            configuration.icon.frame(width: iconWidth)
+            configuration.title
+        }
+    }
+}
+
+/// Home has a dedicated Concierge card. Other tabs offer a toolbar shortcut.
 struct TabRoot: View {
     let tab: AppTab
     @Environment(AppModel.self) private var app
@@ -72,12 +83,14 @@ struct TabRoot: View {
             root
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { app.showConcierge = true } label: {
-                            Image(systemName: "sparkles").frame(minWidth: OP.S.touch, minHeight: OP.S.touch)
+                    if tab != .home {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { app.showConcierge = true } label: {
+                                Image(systemName: "sparkles").frame(minWidth: OP.S.touch, minHeight: OP.S.touch)
+                            }
+                            .accessibilityLabel(L("concierge.title"))
+                            .accessibilityIdentifier("concierge.toolbar")
                         }
-                        .accessibilityLabel(L("concierge.title"))
-                        .accessibilityIdentifier("concierge.toolbar")
                     }
                 }
         }
