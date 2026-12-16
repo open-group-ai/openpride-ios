@@ -19,6 +19,7 @@ final class AppModel {
     var homePath = NavigationPath()
     var discoverPath = NavigationPath()
     var communityPath = NavigationPath()
+    var inboxPath = NavigationPath()
     var newsPath = NavigationPath()
     var myLifePath = NavigationPath()
 
@@ -133,6 +134,7 @@ final class AppModel {
         privateTempFiles.removeAll()
         calendarAdded.removeAll()
         homePath = NavigationPath(); discoverPath = NavigationPath(); communityPath = NavigationPath()
+        inboxPath = NavigationPath()
         newsPath = NavigationPath(); myLifePath = NavigationPath()
         URLCache.shared.removeAllCachedResponses()
         await api.resetTransport()
@@ -149,6 +151,7 @@ final class AppModel {
             case .home: homePath
             case .discover: discoverPath
             case .community: communityPath
+            case .inbox: inboxPath
             case .news: newsPath
             case .myLife: myLifePath
             }
@@ -157,6 +160,7 @@ final class AppModel {
             case .home: homePath = p
             case .discover: discoverPath = p
             case .community: communityPath = p
+            case .inbox: inboxPath = p
             case .news: newsPath = p
             case .myLife: myLifePath = p
             }

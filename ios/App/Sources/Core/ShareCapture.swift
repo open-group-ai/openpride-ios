@@ -20,11 +20,20 @@ enum ShareCapture {
         return nil
     }
 
-    /// `POST /api/v1/captures` as the signed-in member, with the same cookie, Origin and CSRF headers as the app.
+    /// `POST /api/v1/me/inbox` as the signed-in member, with the same cookie, Origin and CSRF headers as the app.
     static func createRequest(link: String, environment: AppEnvironment, credentials: SessionCredentials) -> URLRequest? {
-        guard LinkPolicy.captureRefusal(link) == nil, let cookie = credentials.cookieValue, !cookie.isEmpty,
-              let body = try? JSONSerialization.data(withJSONObject: ["url": link, "surface": "ios"], options: [.sortedKeys]) else { return nil }
-        var req = URLRequest(url: environment.baseURL.appendingPathComponent("api/v1/captures"))
+        inboxRequest(kind: "link", value: link, environment: environment, credentials: credentials)
+    }
+
+    static func inboxRequest(kind: String, value: String, environment: AppEnvironment, credentials: SessionCredentials) -> URLRequest? {
+        guard let cookie = credentials.cookieValue, !cookie.isEmpty, !value.isEmpty else { return nil }
+        if kind == "link" && LinkPolicy.captureRefusal(value) != nil { return nil }
+        let photo = kind == "poster"
+        var fields = ["value": value, "idempotencyKey": UUID().uuidString]
+        if photo { fields["mime"] = "image/jpeg" } else { fields["kind"] = kind }
+        guard let body = try? JSONSerialization.data(withJSONObject: fields) else { return nil }
+        let path = photo ? "api/v1/me/inbox/poster" : "api/v1/me/inbox"
+        var req = URLRequest(url: environment.baseURL.appendingPathComponent(path))
         req.httpMethod = "POST"
         req.httpBody = body
         req.httpShouldHandleCookies = false
@@ -59,6 +68,9 @@ enum ShareCapture {
     static func outcome(status: Int, data: Data) -> Outcome {
         if status == 401 { return .signInNeeded }
         guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return .failed(code: nil) }
+        if (200..<300).contains(status), let id = obj["id"] as? String, UUID(uuidString: id) != nil {
+            return .saved(Saved(state: "inbox", title: nil, host: "", startsAt: nil, resumed: false))
+        }
         guard (200..<300).contains(status), let c = obj["capture"] as? [String: Any], let state = c["state"] as? String else {
             let code = obj["error"] as? String
             // No session, or a CSRF token from an older session: opening the app refreshes both.

@@ -25,9 +25,9 @@ let project = Project(
     settings: .settings(
         base: baseSettings,
         configurations: [
-            // OP_SHARED_KEYCHAIN_GROUP: the session is shared with the Share Extension (Debug/simulator only).
+            // OP_SHARED_KEYCHAIN_GROUP: the session is shared with the Share Extension.
             .debug(name: "Debug", settings: ["OP_ENVIRONMENT": "dev", "OP_SHARED_KEYCHAIN_GROUP": "run.openpride.shared"]),
-            .release(name: "Release", settings: ["OP_ENVIRONMENT": "production"]),
+            .release(name: "Release", settings: ["OP_ENVIRONMENT": "production", "OP_SHARED_KEYCHAIN_GROUP": "4W6N6K8TQ9.run.openpride.shared"]),
         ]
     ),
     targets: [
@@ -42,8 +42,6 @@ let project = Project(
             resources: ["App/Resources/**"],
             entitlements: .file(path: "App/OpenPride.entitlements"),
             // Explicit dependency: Tuist builds the extension first and embeds it (Embed Foundation Extensions).
-            // Release excludes the .appex from that phase (EXCLUDED_SOURCE_FILE_NAMES below), so the App Store
-            // archive ships without it until it has its own provisioning profile.
             dependencies: [.target(name: "ShareExtension")],
             settings: .settings(
                 base: [
@@ -53,7 +51,6 @@ let project = Project(
                 configurations: [
                     .debug(name: "Debug", settings: ["CODE_SIGN_ENTITLEMENTS": "App/OpenPride-Debug.entitlements"]),
                     .release(name: "Release", settings: [
-                        "EXCLUDED_SOURCE_FILE_NAMES": "ShareExtension.appex",
                         "CODE_SIGN_STYLE": "Manual",
                         "DEVELOPMENT_TEAM": "4W6N6K8TQ9",
                         "CODE_SIGN_IDENTITY": "Apple Distribution",
@@ -62,7 +59,6 @@ let project = Project(
                 ]
             )
         ),
-        // Share sheet "OpenPride" (simulator/Debug only; device and App Store signing are an owner step).
         .target(
             name: "ShareExtension",
             destinations: [.iPhone, .iPad],
@@ -81,8 +77,15 @@ let project = Project(
             settings: .settings(
                 base: ["APPLICATION_EXTENSION_API_ONLY": "YES"],
                 configurations: [
-                    .debug(name: "Debug", settings: ["CODE_SIGN_ENTITLEMENTS": "ShareExtension/ShareExtension-Debug.entitlements"]),
-                    .release(name: "Release", settings: ["CODE_SIGNING_ALLOWED": "NO", "SKIP_INSTALL": "YES"]),
+                    .debug(name: "Debug", settings: ["CODE_SIGN_ENTITLEMENTS": "ShareExtension/ShareExtension.entitlements"]),
+                    .release(name: "Release", settings: [
+                        "CODE_SIGN_ENTITLEMENTS": "ShareExtension/ShareExtension.entitlements",
+                        "SKIP_INSTALL": "YES",
+                        "CODE_SIGN_STYLE": "Manual",
+                        "DEVELOPMENT_TEAM": "4W6N6K8TQ9",
+                        "CODE_SIGN_IDENTITY": "Apple Distribution",
+                        "PROVISIONING_PROFILE_SPECIFIER": "GrupoOpen AppStore openpride share",
+                    ]),
                 ]
             )
         ),

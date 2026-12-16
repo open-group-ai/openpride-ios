@@ -12,7 +12,7 @@ protocol SecretStore: AnyObject {
 /// and never synced or migrated to another device.
 final class KeychainStore: SecretStore {
     let service: String
-    /// Keychain access group shared with the Share Extension (Debug/simulator only for now); nil = the app's own.
+    /// Keychain access group shared with the Share Extension; nil = the app's own.
     let accessGroup: String?
     init(service: String = "run.openpride.app.session", accessGroup: String? = nil) {
         self.service = service
@@ -56,7 +56,7 @@ final class KeychainStore: SecretStore {
 /// The session as the Share Extension reads it: same keys, its own service, in the shared access group.
 enum SharedSession {
     static let service = "run.openpride.shared.session"
-    /// `OPSharedKeychainGroup` in Info.plist; empty (Release today) means no sharing.
+    /// `OPSharedKeychainGroup` in Info.plist; empty means no sharing.
     static func accessGroup(bundle: Bundle = .main) -> String? {
         (bundle.object(forInfoDictionaryKey: "OPSharedKeychainGroup") as? String)?
             .trimmingCharacters(in: .whitespaces).nilIfEmptyString

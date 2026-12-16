@@ -41,6 +41,8 @@ struct ShareView: View {
             message(icon: "person.crop.circle.badge.questionmark", title: "share.signIn.title", body: Text("share.signIn.body"), id: "share.signIn")
         case .failed(let code):
             message(icon: "exclamationmark.triangle", title: "share.failed.title", body: Text(Self.failure(code)), id: "share.failed")
+        case .saved(let s) where s.state == "inbox":
+            Label("share.inbox", systemImage: "tray.full")
         case .saved(let s):
             VStack(alignment: .leading, spacing: 8) {
                 Label {
