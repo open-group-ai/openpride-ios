@@ -254,8 +254,12 @@ private struct TurnView: View {
                 }
             }
 
-            ForEach(r.events) { e in
+            ForEach(Array(r.events.enumerated()), id: \.element.id) { i, e in
                 NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain)
+                if r.intent?["intent"]?.stringValue == "plan" ||
+                    r.proposedActions.contains(where: { $0.type == "create_plan" && r.supportsPlan($0.eventIds) }) {
+                    OutingFacts(event: e, previous: i > 0 ? r.events[i - 1] : nil)
+                }
             }
             ForEach(r.resources) { res in
                 VStack(alignment: .leading, spacing: OP.S.xxs) {
@@ -300,7 +304,7 @@ private struct TurnView: View {
                                 if let notes = a.notes, !notes.isEmpty { Text(notes).font(OP.F.sub) }
                                 if let start = a.startsOn { Text(start).font(OP.F.sub) }
                                 ForEach(r.events.filter { a.eventIds?.contains($0.id) == true }) { event in
-                                    Text(event.title + " · " + L10n.dateTime(OPJSON.date(event.startsAt), tz: event.timezone))
+                                    Text(event.title + " · " + L10n.dateTime(OPJSON.date(event.startsAt), tz: event.timezone) + " · " + L10n.price(event))
                                 }
                             }
                         }
@@ -385,8 +389,37 @@ struct ReceiptView: View {
 extension ConciergeResponse {
     func supportsPlan(_ ids: [String]?) -> Bool {
         guard let ids, !ids.isEmpty, Set(ids).count == ids.count else { return false }
-        return ids.allSatisfy { id in
-            events.contains { $0.id == id && $0.isDemo != true && $0.status == "published" }
+        return events.map(\.id) == ids && events.allSatisfy { $0.isDemo != true && $0.status == "published" }
+    }
+}
+
+private struct OutingFacts: View {
+    let event: Event
+    let previous: Event?
+    @State private var safari: IdentifiableURL?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: OP.S.xxs) {
+            if previous != nil, let gap = event.gapMinutes, (0...525600).contains(gap) {
+                Text(Lf("outing.gap", gap))
+            }
+            if let km = event.distance(after: previous) { Text(Lf("outing.km", km)) }
+            if event.publicStop {
+                if let station = event.metro?.station, (1...100).contains(station.count) {
+                    Text(Lf("outing.metro", station))
+                }
+                if let temp = event.forecast?.temperature, (-70...70).contains(temp),
+                   let rain = event.forecast?.precipitation, (0...100).contains(rain) {
+                    Text(Lf("outing.weather", temp, rain))
+                }
+            }
+            if let practical = event.practical {
+                DisclosureGroup(L("practical.title")) {
+                    BeforeYouGoSection(practical: practical) { safari = IdentifiableURL(url: $0) }
+                }
+            }
         }
+        .font(OP.F.sub)
+        .safariSheet($safari)
     }
 }

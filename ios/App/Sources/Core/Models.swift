@@ -134,6 +134,23 @@ struct Event: Codable, Hashable, Sendable, Identifiable {
     let attendanceOptions: LossyArray<AttendOption>?
     let withdrawnOptions: LossyArray<WithdrawnOption>?
 
+    var gapMinutes: Int?
+    var directionsAvailable: Bool?
+    var leg: OutingLeg?
+    var metro: OutingMetro?
+    var forecast: OutingForecast?
+
+    var publicStop: Bool {
+        directionsAvailable == true && format != "online" && isDemo != true &&
+            status == "published" && hasPrivateAddress != true && addressPrivate == nil
+    }
+
+    func distance(after previous: Event?) -> Int? {
+        guard publicStop, previous?.publicStop == true,
+              let km = leg?.straightLineKm, (0...20016).contains(km) else { return nil }
+        return km
+    }
+
     var startDate: Date? { OPJSON.date(startsAt) }
     var endDate: Date? { OPJSON.date(endsAt) }
     var isExternal: Bool { (sourceKind ?? "organizer") != "organizer" }
@@ -540,4 +557,11 @@ struct SeriesFollowsPage: Decodable {
 struct SeriesDatesPage: Decodable {
     let dates: [SeriesOccurrence]
     let nextCursor: String?
+}
+
+struct OutingLeg: Codable, Hashable, Sendable { let straightLineKm: Int? }
+struct OutingMetro: Codable, Hashable, Sendable { let station: String? }
+struct OutingForecast: Codable, Hashable, Sendable {
+    let temperature: Int?
+    let precipitation: Int?
 }

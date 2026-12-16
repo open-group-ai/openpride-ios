@@ -21,6 +21,26 @@ final class DecodingTests: XCTestCase {
         XCTAssertNil(party.endDate)
     }
 
+    func testOutingStopOrderAndDistance() throws {
+        let data = Data(#"""
+        {"reply":"ok","ai":false,"events":[
+            {"id":"a","slug":"a","title":"A","status":"published","directionsAvailable":true},
+            {"id":"b","slug":"b","title":"B","status":"published","directionsAvailable":true,
+             "gapMinutes":45,"leg":{"straightLineKm":3},"forecast":{"temperature":17,"precipitation":25},"metro":{"station":"Centro"}}
+        ],"resources":[],"news":[],"proposedActions":[],"missing":[]}
+        """#.utf8)
+        let response = try OPJSON.decoder().decode(ConciergeResponse.self, from: data)
+        XCTAssertTrue(response.supportsPlan(["a", "b"]))
+        XCTAssertFalse(response.supportsPlan(["b", "a"]))
+        var first = try XCTUnwrap(response.events.first)
+        let last = try XCTUnwrap(response.events.last)
+        XCTAssertEqual(last.distance(after: first), 3)
+        XCTAssertEqual(last.forecast?.temperature, 17)
+        XCTAssertEqual(last.metro?.station, "Centro")
+        first.directionsAvailable = false
+        XCTAssertNil(last.distance(after: first))
+    }
+
     func testOutingRequiresPublishedRealSources() throws {
         let original = String(decoding: try fixture("concierge"), as: UTF8.self)
         func supports(_ status: String, demo: Bool) throws -> Bool {
