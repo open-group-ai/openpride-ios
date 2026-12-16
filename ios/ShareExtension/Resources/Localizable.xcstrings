@@ -1,6 +1,29 @@
 {
   "sourceLanguage": "pt-PT",
   "strings": {
+    "share.inbox": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to your private inbox"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado en tu bandeja privada"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado na tua caixa de entrada privada"
+          }
+        }
+      }
+    },
     "share.done": {
       "extractionState": "manual",
       "localizations": {

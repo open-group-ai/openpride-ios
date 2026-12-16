@@ -51,12 +51,19 @@ final class SharedSessionTests: XCTestCase {
         creds.saveCookie(name: "__Host-op_session", value: "s1")
         creds.saveCSRF("c1")
         let req = try XCTUnwrap(ShareCapture.createRequest(link: "https://a.org/e?x=1", environment: .dev, credentials: creds))
-        XCTAssertEqual(req.url?.absoluteString, "https://dev.openpride.run/api/v1/captures")
+        XCTAssertEqual(req.url?.absoluteString, "https://dev.openpride.run/api/v1/me/inbox")
         XCTAssertEqual(req.httpMethod, "POST")
         XCTAssertEqual(req.value(forHTTPHeaderField: "Cookie"), "__Host-op_session=s1")
         XCTAssertEqual(req.value(forHTTPHeaderField: "Origin"), "https://dev.openpride.run")
         XCTAssertEqual(req.value(forHTTPHeaderField: "X-CSRF-Token"), "c1")
-        XCTAssertEqual(req.httpBody.flatMap { String(data: $0, encoding: .utf8) }, #"{"surface":"ios","url":"https:\/\/a.org\/e?x=1"}"#)
+        let body = try JSONDecoder().decode([String:String].self, from: XCTUnwrap(req.httpBody))
+        XCTAssertEqual(body["kind"], "link")
+        XCTAssertEqual(body["value"], "https://a.org/e?x=1")
+        XCTAssertNotNil(UUID(uuidString: body["idempotencyKey"] ?? ""))
+        for kind in ["poster", "invite"] {
+            let request = try XCTUnwrap(ShareCapture.inboxRequest(kind: kind, value: "abc", environment: .dev, credentials: creds))
+            XCTAssertEqual(request.url?.path, kind == "poster" ? "/api/v1/me/inbox/poster" : "/api/v1/me/inbox")
+        }
     }
 
     func testShareLinkFromSharedText() {

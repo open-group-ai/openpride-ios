@@ -1,12 +1,13 @@
 import Foundation
 
 enum AppTab: String, CaseIterable, Identifiable, Hashable {
-    case home, discover, community, news, myLife
+    case home, discover, inbox, myLife, community, news
     var id: String { rawValue }
     var title: String { L("tab.\(rawValue)") }
     var systemImage: String {
         switch self {
         case .home: "house"
+        case .inbox: "tray"
         case .discover: "sparkle.magnifyingglass"
         case .community: "person.3"
         case .news: "newspaper"

@@ -1,5 +1,7 @@
 import Foundation
 import Observation
+import UIKit
+import ImageIO
 import UniformTypeIdentifiers
 
 @MainActor @Observable
@@ -17,14 +19,39 @@ final class ShareModel {
 
     func run(items: [NSExtensionItem]) async {
         let values = await Self.sharedValues(items)
-        guard let link = ShareCapture.candidate(from: values) else { phase = .noLink; return }
-        // Link policy: a room link or a link with credentials is refused here and never sent.
-        if let code = LinkPolicy.captureRefusal(link) { phase = .failed(code: code); return }
-        self.link = link
-        // The session is only readable when the app shares it (Debug/simulator builds today).
+        let kind: String
+        let value: String
+        if let link = ShareCapture.candidate(from: values) {
+            if let code = LinkPolicy.captureRefusal(link) { phase = .failed(code: code); return }
+            self.link = link
+            kind = "link"
+            value = link
+        } else if let provider = items.flatMap({ $0.attachments ?? [] }).first(where: {
+            $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
+        }) {
+            let bytes: Data? = await withCheckedContinuation { continuation in
+                _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
+                    continuation.resume(returning: data)
+                }
+            }
+            guard let data = bytes,
+                  let source = CGImageSourceCreateWithData(data as CFData, nil),
+                  let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceThumbnailMaxPixelSize: 1500
+                  ] as CFDictionary),
+                  let jpeg = UIImage(cgImage: image).jpegData(compressionQuality: 0.72)
+            else { phase = .failed(code: nil); return }
+            kind = "poster"
+            value = jpeg.base64EncodedString()
+        } else if let text = values.compactMap({ $0 }).first(where: { !$0.isEmpty }) {
+            kind = text.hasPrefix("BEGIN:VCALENDAR") ? "ics" : "invite"
+            value = text
+        } else { phase = .noLink; return }
         guard let group = SharedSession.accessGroup() else { phase = .signIn; return }
         let credentials = SessionCredentials(store: KeychainStore(service: SharedSession.service, accessGroup: group))
-        guard let req = ShareCapture.createRequest(link: link, environment: .current(), credentials: credentials) else {
+        guard let req = ShareCapture.inboxRequest(kind: kind, value: value, environment: .current(), credentials: credentials) else {
             phase = .signIn; return
         }
         do {
