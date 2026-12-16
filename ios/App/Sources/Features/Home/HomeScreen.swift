@@ -10,6 +10,17 @@ struct HomeScreen: View {
             VStack(alignment: .leading, spacing: OP.S.l) {
                 header
                 ConciergeEntryCard()
+                ForEach(["concierge.tonight", "concierge.weekend"], id: \.self) { key in
+                    Button {
+                        app.outingPrompt = L(key)
+                        app.showConcierge = true
+                    } label: {
+                        Label(L(key), systemImage: key == "concierge.tonight" ? "moon.stars" : "calendar")
+                            .font(OP.F.bodyBold).multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, minHeight: OP.S.touch, alignment: .leading)
+                            .opCard()
+                    }.buttonStyle(.plain)
+                }
                 CaptureEntryCard()
                 if app.isSignedIn { signedIn } else { signedOut }
             }

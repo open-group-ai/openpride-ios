@@ -21,6 +21,21 @@ final class DecodingTests: XCTestCase {
         XCTAssertNil(party.endDate)
     }
 
+    func testOutingRequiresPublishedRealSources() throws {
+        let original = String(decoding: try fixture("concierge"), as: UTF8.self)
+        func supports(_ status: String, demo: Bool) throws -> Bool {
+            let json = original.replacingOccurrences(of: #""is_demo":true"#, with: #""is_demo":\#(demo),"status":"\#(status)""#)
+            let r = try OPJSON.decoder().decode(ConciergeResponse.self, from: Data(json.utf8))
+            let id = try XCTUnwrap(r.events.first?.id)
+            XCTAssertFalse(r.supportsPlan([id, id]))
+            XCTAssertFalse(r.supportsPlan([id, "missing"]))
+            return r.supportsPlan([id])
+        }
+        XCTAssertTrue(try supports("published", demo: false))
+        XCTAssertFalse(try supports("published", demo: true))
+        XCTAssertFalse(try supports("cancelled", demo: false))
+    }
+
     func testConciergeDecodesActionsMissingAndBasicMode() throws {
         let r = try OPJSON.decoder().decode(ConciergeResponse.self, from: fixture("concierge"))
         XCTAssertEqual(r.runId, "0b6e3f9a-2c1d-4e5f-8a7b-9c0d1e2f3a4b")

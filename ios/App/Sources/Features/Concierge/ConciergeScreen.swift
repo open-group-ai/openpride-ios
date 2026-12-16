@@ -31,9 +31,15 @@ final class ConciergeModel {
         defer { sending = false }
         do {
             let r = try await api.concierge(message: String(text.prefix(2000)), runId: runId, locale: L10n.apiLocale, city: city)
+            try Task.checkCancellation()
             runId = r.runId
             turns[index].response = r
         } catch {
+            if Task.isCancelled {
+                turns.removeLast()
+                if input.isEmpty { input = text }
+                return
+            }
             turns[index].error = error.asAPIError
         }
     }
@@ -76,6 +82,15 @@ struct ConciergeScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model = ConciergeModel()
+    @State private var request: Task<Void, Never>?
+
+    private func submit() {
+        guard request == nil else { return }
+        request = Task {
+            defer { request = nil }
+            await model.send(api: app.api, city: app.user?.city)
+        }
+    }
     @FocusState private var inputFocused: Bool
 
     var body: some View {
@@ -93,6 +108,8 @@ struct ConciergeScreen: View {
                             if model.sending {
                                 HStack(spacing: OP.S.xs) { ProgressView(); Text(L("concierge.thinking")).font(OP.F.sub).foregroundStyle(OP.C.sub) }
                                     .accessibilityElement(children: .combine)
+                                Button(L("common.cancel")) { request?.cancel() }
+                                    .buttonStyle(.opSecondary)
                             }
                         }
                         .padding(OP.S.gutter)
@@ -112,7 +129,14 @@ struct ConciergeScreen: View {
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("common.close")) { dismiss() }.accessibilityIdentifier("concierge.close") } }
         }
-        .onChange(of: app.sessionEpoch) { model = ConciergeModel() }
+        .onAppear {
+            if let prompt = app.outingPrompt {
+                model.input = prompt
+                app.outingPrompt = nil
+            }
+        }
+        .onDisappear { request?.cancel() }
+        .onChange(of: app.sessionEpoch) { request?.cancel(); model = ConciergeModel() }
     }
 
     private var intro: some View {
@@ -153,9 +177,9 @@ struct ConciergeScreen: View {
                 .focused($inputFocused)
                 .modifier(FieldStyle())
                 .submitLabel(.send)
-                .onSubmit { Task { await model.send(api: app.api, city: app.user?.city) } }
+                .onSubmit { submit() }
                 .accessibilityIdentifier("concierge.input")
-            Button { Task { await model.send(api: app.api, city: app.user?.city) } } label: {
+            Button { submit() } label: {
                 Image(systemName: "arrow.up.circle.fill").font(.title).frame(width: OP.S.touch, height: OP.S.touch)
             }
             .disabled(model.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.sending || model.turns.last?.confirming == true)
@@ -262,7 +286,7 @@ private struct TurnView: View {
             SectionHeader(title: L("concierge.actions.title"))
             Text(L("concierge.actions.note")).font(OP.F.caption).foregroundStyle(OP.C.sub)
             ForEach(Array(r.proposedActions.enumerated()), id: \.offset) { i, a in
-                if a.isExecutable {
+                if a.isExecutable && (a.type != "create_plan" || r.supportsPlan(a.eventIds)) {
                     Toggle(isOn: Binding(
                         get: { model.turns[index].selected.contains(i) },
                         set: { on in
@@ -348,5 +372,15 @@ struct ReceiptView: View {
         if let n = d["items"]?.stringValue { parts.append(Lf("plans.items %lld", Int(n) ?? 0)) }
         if let reason = (d["reason"] ?? d["error"])?.stringValue { parts.append(InlineError.text(.conflict(reason))) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+
+extension ConciergeResponse {
+    func supportsPlan(_ ids: [String]?) -> Bool {
+        guard let ids, !ids.isEmpty, Set(ids).count == ids.count else { return false }
+        return ids.allSatisfy { id in
+            events.contains { $0.id == id && $0.isDemo != true && $0.status == "published" }
+        }
     }
 }
