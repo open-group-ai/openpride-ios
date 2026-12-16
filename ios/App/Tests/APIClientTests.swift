@@ -2,6 +2,19 @@ import XCTest
 @testable import OpenPride
 
 final class APIClientTests: XCTestCase {
+    func testAppleChallengeAndAssertion() throws {
+        let raw = Data(#"{"clientId":"run.openpride.app","nonce":"n","ticket":"t"}"#.utf8)
+        let challenge = try OPJSON.decoder().decode(AppleChallenge.self, from: raw)
+        XCTAssertTrue(challenge.matches("run.openpride.app"))
+        XCTAssertFalse(challenge.matches("different"))
+        XCTAssertFalse(AppleChallenge(ticket: "", nonce: "n", clientId: "id").matches("id"))
+        let req = try client().makeRequest(.post, "/api/v1/auth/identity/apple/native",
+            body: AppleAssertion(ticket: challenge.ticket, idToken: "signed"))
+        XCTAssertNil(req.url?.query)
+        let body = try JSONSerialization.jsonObject(with: XCTUnwrap(req.httpBody)) as? [String:String]
+        XCTAssertEqual(body, ["ticket":"t","idToken":"signed"])
+    }
+
     private func client(cookie: String? = nil, csrf: String? = nil, env: AppEnvironment = .dev) -> APIClient {
         let creds = SessionCredentials(store: MemorySecretStore())
         if let cookie { creds.saveCookie(name: "__Host-op_session", value: cookie) }

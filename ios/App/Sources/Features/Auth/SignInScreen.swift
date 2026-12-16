@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 struct SignInScreen: View {
@@ -8,6 +9,8 @@ struct SignInScreen: View {
     @State private var password = ""
     @State private var displayName = ""
     @State private var acceptTerms = false
+    @State private var apple: AppleChallenge?
+    @State private var appleAttempt: AppleChallenge?
     @State private var busy = false
     @State private var error: APIError?
     @State private var safari: IdentifiableURL?
@@ -78,6 +81,43 @@ struct SignInScreen: View {
                     .disabled(!canSubmit)
                     .accessibilityIdentifier("auth.submit")
 
+                    #if OPENPRIDE_APPLE_LOGIN
+                    if mode == .signIn, let challenge = apple {
+                        SignInWithAppleButton(.signIn) { request in
+                            appleAttempt = challenge
+                            request.nonce = challenge.nonce
+                            request.state = challenge.nonce
+                            error = nil
+                        } onCompletion: { result in
+                            let attempt = appleAttempt
+                            appleAttempt = nil
+                            guard let attempt, case .success(let authorization) = result,
+                                  let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                                  credential.state == attempt.nonce,
+                                  let data = credential.identityToken,
+                                  let token = String(data: data, encoding: .utf8) else {
+                                if case .failure(let e) = result, (e as? ASAuthorizationError)?.code == .canceled { return }
+                                error = .invalid("invalid_credentials")
+                                return
+                            }
+                            busy = true
+                            apple = nil
+                            Task {
+                                defer { busy = false }
+                                do {
+                                    try await app.signInWithApple(ticket: attempt.ticket, token: token)
+                                    password = ""
+                                    dismiss()
+                                } catch {
+                                    self.error = error.asAPIError
+                                }
+                            }
+                        }
+                        .frame(height: 52)
+                        .disabled(busy)
+                    }
+                    #endif
+
                     AdaptiveRow(spacing: OP.S.m) {
                         legalLink(L("legal.privacy"), "/privacy")
                         legalLink(L("legal.terms"), "/terms")
@@ -93,6 +133,18 @@ struct SignInScreen: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(L("common.close")) { dismiss() }.accessibilityIdentifier("auth.close") }
             }
+            #if OPENPRIDE_APPLE_LOGIN
+            .task(id: mode == .signIn && !busy) {
+                apple = nil
+                guard mode == .signIn, !busy else { return }
+                while !Task.isCancelled {
+                    guard let challenge = try? await app.api.appleChallenge(),
+                          challenge.matches(Bundle.main.bundleIdentifier), !Task.isCancelled else { return }
+                    apple = challenge
+                    do { try await Task.sleep(for: .seconds(240)) } catch { return }
+                }
+            }
+            #endif
             .safariSheet($safari)
             .onChange(of: mode) { error = nil }
         }

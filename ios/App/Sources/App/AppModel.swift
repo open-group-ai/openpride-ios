@@ -68,6 +68,11 @@ final class AppModel {
         }
     }
 
+    func signInWithApple(ticket: String, token: String) async throws {
+        let response = try await api.appleLogin(ticket: ticket, token: token)
+        try accept(response)
+    }
+
     func signIn(email: String, password: String) async throws {
         let r = try await api.login(email: email, password: password)
         try accept(r)
