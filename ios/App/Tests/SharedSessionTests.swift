@@ -60,7 +60,10 @@ final class SharedSessionTests: XCTestCase {
     }
 
     func testShareLinkFromSharedText() {
-        XCTAssertEqual(ShareCapture.link(from: [nil, "Vem! https://dev.openpride.run/events/demo-community-picnic."]), "https://dev.openpride.run/events/demo-community-picnic")
+        XCTAssertEqual(ShareCapture.link(from: [nil, "Vem! https://openpride.run/events/community-picnic."]), "https://openpride.run/events/community-picnic")
+        for host in ["dev", "staging", "qa"] {
+            XCTAssertNil(ShareCapture.link(from: ["https://\(host).openpride.run/events/demo-community-picnic"]))
+        }
         XCTAssertNil(ShareCapture.link(from: ["http://plain.org/e", "no link"]))
     }
 

@@ -45,6 +45,12 @@ struct EventDetailScreen: View {
         .calendarOutcomeAlert($calendarOutcome)
     }
 
+    @ViewBuilder private func eventBadges(_ e: Event) -> some View {
+        if let c = e.category { Badge(text: L10n.category(c), tone: .accent) }
+        if e.isDemo == true { DemoBadge() }
+        if e.isCancelled { Badge(text: L("event.cancelled"), tone: .warning) }
+    }
+
     @ViewBuilder private func content(_ d: EventDetailResponse) -> some View {
         let e = d.event
         VStack(alignment: .leading, spacing: OP.S.l) {
@@ -55,10 +61,10 @@ struct EventDetailScreen: View {
                     .accessibilityLabel(e.imageAlt ?? "")
                     .accessibilityHidden(e.imageAlt == nil)
             }
-            HStack(spacing: OP.S.xs) {
-                if let c = e.category { Badge(text: L10n.category(c), tone: .accent) }
-                if e.isDemo == true { DemoBadge() }
-                if e.isCancelled { Badge(text: L("event.cancelled"), tone: .warning) }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: OP.S.xs) { eventBadges(e) }
+                    .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: OP.S.xs) { eventBadges(e) }
             }
             Text(e.title).font(OP.F.h1).accessibilityAddTraits(.isHeader)
             if e.isDemo == true {
