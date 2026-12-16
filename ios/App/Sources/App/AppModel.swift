@@ -22,6 +22,7 @@ final class AppModel {
     var newsPath = NavigationPath()
     var myLifePath = NavigationPath()
 
+    var outingPrompt: String?
     var showConcierge = false
     var showSignIn = false
     /// Optional onboarding sheet, offered once after a sign-in while `user.onboarding.done` is not true.

@@ -8006,6 +8006,52 @@
         }
       }
     },
+    "concierge.tonight": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planeia esta noite no Porto"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan tonight in Porto"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planifica esta noche en Porto"
+          }
+        }
+      }
+    },
+    "concierge.weekend": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planeia o meu fim de semana em Lisboa"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan my weekend in Lisbon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planifica mi fin de semana en Lisboa"
+          }
+        }
+      }
+    },
     "concierge.example.1": {
       "extractionState": "manual",
       "localizations": {
