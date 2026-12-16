@@ -51,6 +51,18 @@ final class DecodingTests: XCTestCase {
         XCTAssertEqual(r.signedIn, true)
     }
 
+    func testConfirmedPlanShortcut() throws {
+        let id = "c983435e-75aa-43b4-b53c-70ba9f720421"
+        func result(_ action: String, _ ok: Bool, _ value: String) throws -> ReceiptResult {
+            let data = Data(#"{"ok":\#(ok),"action":"\#(action)","detail":{"planId":"\#(value)"}}"#.utf8)
+            return try OPJSON.decoder().decode(ReceiptResult.self, from: data)
+        }
+        XCTAssertEqual(try result("create_plan", true, id).savedPlanID, id)
+        XCTAssertNil(try result("create_plan", false, id).savedPlanID)
+        XCTAssertNil(try result("save_event", true, id).savedPlanID)
+        XCTAssertNil(try result("create_plan", true, "../").savedPlanID)
+    }
+
     func testReceiptDecodesPerActionResults() throws {
         let r = try OPJSON.decoder().decode(ConciergeReceipt.self, from: fixture("receipt"))
         XCTAssertEqual(r.results.count, 3)

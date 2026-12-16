@@ -358,6 +358,12 @@ struct ReceiptView: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
+                if let id = r.savedPlanID {
+                    NavigationLink(value: Route.plan(id)) {
+                        Label(L("workflow.openPlan"), systemImage: "list.bullet.rectangle")
+                    }
+                    .buttonStyle(.opSecondary)
+                }
             }
         }
         .padding(OP.S.m)
