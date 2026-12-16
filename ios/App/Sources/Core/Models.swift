@@ -505,6 +505,12 @@ struct ReceiptResult: Decodable, Hashable {
     let action: String
     let ok: Bool
     let detail: JSONValue?
+
+    var savedPlanID: String? {
+        guard ok, action == "create_plan", let id = detail?["planId"]?.stringValue,
+              UUID(uuidString: id) != nil else { return nil }
+        return id
+    }
 }
 struct ConciergeReceipt: Decodable, Hashable {
     let executedAt: String
