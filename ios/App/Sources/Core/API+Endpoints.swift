@@ -20,6 +20,15 @@ struct EventFilters: Equatable, Sendable {
 }
 
 struct SignupBody: Encodable { let email: String; let password: String; let displayName: String; let acceptTerms: Bool }
+struct AppleChallenge: Decodable, Sendable {
+    let ticket: String
+    let nonce: String
+    let clientId: String
+    func matches(_ bundle: String?) -> Bool {
+        clientId == bundle && !ticket.isEmpty && !nonce.isEmpty && !clientId.isEmpty
+    }
+}
+struct AppleAssertion: Encodable { let ticket: String; let idToken: String }
 struct LoginBody: Encodable { let email: String; let password: String }
 struct RSVPBody: Encodable { let status: String }
 struct ReportBody: Encodable { let targetKind: String; let targetId: String; let reason: String; let details: String }
@@ -48,6 +57,12 @@ struct ProfilePatch: Encodable {
 
 extension APIClient {
     // Auth
+    func appleChallenge() async throws -> AppleChallenge {
+        try await send(.post, "/api/v1/auth/identity/apple/native/options", body: [String:String]())
+    }
+    func appleLogin(ticket: String, token: String) async throws -> AuthResponse {
+        try await send(.post, "/api/v1/auth/identity/apple/native", body: AppleAssertion(ticket: ticket, idToken: token))
+    }
     func signup(email: String, password: String, displayName: String) async throws -> AuthResponse {
         try await send(.post, "/api/v1/auth/signup", body: SignupBody(email: email, password: password, displayName: displayName, acceptTerms: true))
     }
