@@ -7,6 +7,7 @@ struct PostCard: View {
     var canInteract: Bool = true
     var onChange: () -> Void = {}
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showComments = false
     @State private var showReport = false
     @State private var confirmBlock = false
@@ -14,18 +15,35 @@ struct PostCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: OP.S.s) {
-            HStack(alignment: .firstTextBaseline, spacing: OP.S.xs) {
-                Text(post.authorName ?? L("post.member")).font(OP.F.subBold)
-                if post.kind == "announcement" { Badge(text: L("post.announcement"), systemImage: "megaphone", tone: .accent) }
-                if post.isDemo == true { DemoBadge() }
-                Spacer()
-                Text(L10n.relative(post.createdAt)).font(OP.F.caption).foregroundStyle(OP.C.sub)
-                menu
+            if typeSize.isAccessibilitySize {
+                // Large text: name on its own line, badges and time below, so nothing breaks mid-word.
+                HStack(alignment: .top, spacing: OP.S.xs) {
+                    VStack(alignment: .leading, spacing: OP.S.xs) {
+                        author
+                        HStack(spacing: OP.S.xs) { badges }
+                        time
+                    }
+                    Spacer(minLength: 0)
+                    menu
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: OP.S.xs) {
+                    author
+                    badges
+                    Spacer()
+                    time
+                    menu
+                }
             }
             if showGroup, let g = post.group {
                 NavigationLink(value: Route.group(g.slug ?? g.id)) {
+                    // Full-width 44pt row so the group is easy to hit; negative padding keeps the card compact.
                     Text(g.name).font(OP.F.captionBold).foregroundStyle(OP.C.accent)
-                }.buttonStyle(.plain)
+                        .frame(maxWidth: .infinity, minHeight: OP.S.touch, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -OP.S.xs)
             }
             Text(post.body).font(OP.F.body).frame(maxWidth: .infinity, alignment: .leading)
             if let options = post.pollOptions, post.kind == "poll" { poll(options) }
@@ -34,12 +52,15 @@ struct PostCard: View {
                 Button { Task { await react() } } label: {
                     Label("\(post.reactions ?? 0)", systemImage: post.reacted == true ? "heart.fill" : "heart")
                         .frame(minWidth: OP.S.touch, minHeight: OP.S.touch)
+                        .contentShape(Rectangle())
                 }
                 .foregroundStyle(post.reacted == true ? OP.C.accent : OP.C.sub)
                 .accessibilityLabel(Lf("post.reactions %lld", post.reactions ?? 0))
                 .accessibilityValue(post.reacted == true ? L("a11y.on") : L("a11y.off"))
                 Button { showComments = true } label: {
-                    Label("\(post.comments ?? 0)", systemImage: "bubble.left").frame(minWidth: OP.S.touch, minHeight: OP.S.touch)
+                    Label("\(post.comments ?? 0)", systemImage: "bubble.left")
+                        .frame(minWidth: OP.S.touch, minHeight: OP.S.touch)
+                        .contentShape(Rectangle())
                 }
                 .foregroundStyle(OP.C.sub)
                 .accessibilityLabel(Lf("post.comments %lld", post.comments ?? 0))
@@ -53,6 +74,13 @@ struct PostCard: View {
         .confirmationDialog(L("block.confirm.title"), isPresented: $confirmBlock, titleVisibility: .visible) {
             Button(L("block.action"), role: .destructive) { Task { await block() } }
         } message: { Text(L("block.confirm.message")) }
+    }
+
+    private var author: some View { Text(post.authorName ?? L("post.member")).font(OP.F.subBold) }
+    private var time: some View { Text(L10n.relative(post.createdAt)).font(OP.F.caption).foregroundStyle(OP.C.sub).fixedSize() }
+    @ViewBuilder private var badges: some View {
+        if post.kind == "announcement" { Badge(text: L("post.announcement"), systemImage: "megaphone", tone: .accent).fixedSize() }
+        if post.isDemo == true { DemoBadge().fixedSize() }
     }
 
     private var menu: some View {
