@@ -21,10 +21,13 @@ class AccessibilityAuditCase: XCTestCase {
         XCUIDevice.shared.appearance = .light
     }
 
-    /// Tab bar order (`AppTab.allCases`); position keeps the tests independent of the language.
+    /// Tab bar order (`AppTab.allCases`); position keeps the tests independent of the language. On iPhone
+    /// the bar shows the first four tabs and More; Community and News are rows of the More list, in order.
     enum Tab: Int, CustomStringConvertible {
-        case home, discover, community, news, myLife
-        var description: String { ["Home", "Discover", "Community", "News", "My Life"][rawValue] }
+        case home, discover, inbox, myLife, community, news
+        var description: String { ["Home", "Discover", "Inbox", "My Life", "Community", "News"][rawValue] }
+        /// Row in the system More list when the tab does not fit the bar.
+        var moreIndex: Int? { rawValue >= 4 ? rawValue - 4 : nil }
     }
 
     /// Launches the Debug app against the dev API. `signedOut` signs out a session left in the simulator
@@ -46,9 +49,22 @@ class AccessibilityAuditCase: XCTestCase {
     }
 
     func select(_ tab: Tab) {
-        let button = app.tabBars.buttons.element(boundBy: tab.rawValue)
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "Tab bar button \(tab) not found")
-        button.tap()
+        let buttons = app.tabBars.buttons
+        guard let row = tab.moreIndex else {
+            let button = buttons.element(boundBy: tab.rawValue)
+            XCTAssertTrue(button.waitForExistence(timeout: 10), "Tab bar button \(tab) not found")
+            button.tap()
+            settle()
+            return
+        }
+        // Overflow tab: open More (the last bar button), then its row.
+        let more = buttons.element(boundBy: 4)
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "More tab not found")
+        more.tap()
+        settle()
+        let cell = app.cells.element(boundBy: row)
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "More row for \(tab) not found")
+        cell.tap()
         settle()
     }
 

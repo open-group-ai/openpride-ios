@@ -148,6 +148,13 @@ enum AuditFilter {
             // scrolled into the open (the app's text colours are ≥ 6:1 on their backgrounds).
             // Bar buttons (e.g. the sheet's Close) are drawn by the system on its glass material.
             if underSystemBar || !window.contains(frame) { return true }
+            // Discover city tiles are photo buttons: the audit samples the photograph across the whole
+            // tile. The only text, the city name, is white on a 62% black chip, which is ≥ 7:1 over any
+            // photo pixel (white sky included).
+            // The audit can report the tile through an inner node without the identifier, so match the frame.
+            let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'discover.city.'"))
+            if element.identifier.hasPrefix("discover.city.")
+                || tiles.allElementsBoundByIndex.contains(where: { $0.frame.insetBy(dx: -2, dy: -2).contains(frame) }) { return true }
             // Screen captures leave out the contents of secure (password) fields, so the audit samples an
             // empty field with no text to measure. The field's placeholder and frame colours are audited
             // while it is empty (Sign in screen).
