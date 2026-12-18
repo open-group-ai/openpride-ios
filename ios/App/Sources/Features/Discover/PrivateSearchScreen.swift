@@ -3,8 +3,19 @@ import SwiftUI
 struct WatchLink: View {
     @Environment(AppModel.self) private var app
     let scope: WatchScope
+    /// Filled "Alert me" button for empty states; the plain link elsewhere.
+    var prominent = false
     var body: some View {
-        if app.isSignedIn {
+        if prominent {
+            Group {
+                if app.isSignedIn {
+                    NavigationLink { PrivateSearchScreen(initial: scope).id(app.sessionEpoch) } label: { prominentLabel }
+                } else {
+                    Button { app.presentSignIn() } label: { prominentLabel }
+                }
+            }
+            .buttonStyle(.plain)
+        } else if app.isSignedIn {
             NavigationLink { PrivateSearchScreen(initial: scope).id(app.sessionEpoch) } label: {
                 Label(L("watch.new"), systemImage: "bell").frame(minHeight: OP.S.touch)
             }
@@ -12,6 +23,15 @@ struct WatchLink: View {
             Button { app.presentSignIn() } label: { Label(L("watch.new"), systemImage: "person.crop.circle") }
                 .frame(minHeight: OP.S.touch)
         }
+    }
+
+    private var prominentLabel: some View {
+        Label(L("watch.alertMe"), systemImage: "bell.fill")
+            .font(OP.F.subBold)
+            .foregroundStyle(OP.C.onAccent)
+            .padding(.horizontal, OP.S.m)
+            .frame(minHeight: OP.S.touch)
+            .background(OP.C.accent, in: Capsule())
     }
 }
 

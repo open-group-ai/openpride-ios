@@ -8156,7 +8156,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plan my weekend in Lisbon"
+            "value": "Plan my weekend in Lisboa"
           }
         },
         "es": {
@@ -8179,7 +8179,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plan my weekend in Lisbon, alcohol-free"
+            "value": "Plan my weekend in Lisboa, alcohol-free"
           }
         },
         "es": {
@@ -26326,6 +26326,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avisos de la serie reanudados."
+          }
+        }
+      }
+    },
+    "watch.alertMe": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisar-me"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alert me"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avísame"
+          }
+        }
+      }
+    },
+    "discover.photoCredits": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos: August Dominus (CC0) · Daniel Villafruela (CC BY-SA 4.0)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos: August Dominus (CC0) · Daniel Villafruela (CC BY-SA 4.0)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos: August Dominus (CC0) · Daniel Villafruela (CC BY-SA 4.0)"
+          }
+        }
+      }
+    },
+    "discover.allCities": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas as cidades"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All cities"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las ciudades"
           }
         }
       }
