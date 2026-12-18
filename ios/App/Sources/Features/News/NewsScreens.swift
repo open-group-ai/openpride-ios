@@ -18,7 +18,6 @@ struct NewsListScreen: View {
                         }
                     }
                 }
-                Text(L("news.sourcedNote")).font(OP.F.caption).foregroundStyle(OP.C.sub)
                 StateSwitch(state: state, isEmpty: { $0.isEmpty }, emptyTitle: L("news.empty.title"),
                             emptyMessage: L("news.empty.message"), emptyIcon: "newspaper", retry: load) { items in
                     LazyVStack(spacing: OP.S.s) {
