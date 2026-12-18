@@ -143,8 +143,18 @@ struct CityHubScreen: View {
             }
             Button { showQuality = true } label: {
                 HStack(spacing: OP.S.s) {
-                    Gauge(value: Double(hub.quality?.score ?? 0), in: 0...100) { EmptyView() } currentValueLabel: { Text("\(hub.quality?.score ?? 0)").font(OP.F.captionBold) }
-                        .gaugeStyle(.accessoryCircularCapacity).tint(OP.C.accent).frame(width: 44, height: 44)
+                    // Own ring instead of the system accessory gauge, whose dim track made the score fail
+                    // contrast in dark mode; the button's label already speaks the score.
+                    let score = hub.quality?.score ?? 0
+                    ZStack {
+                        Circle().stroke(OP.C.line, lineWidth: 5)
+                        Circle().trim(from: 0, to: CGFloat(min(max(score, 0), 100)) / 100)
+                            .stroke(OP.C.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                        Text("\(score)").font(OP.F.captionBold).foregroundStyle(OP.C.ink).minimumScaleFactor(0.6)
+                    }
+                    .frame(width: 44, height: 44)
+                    .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("city.quality")).font(OP.F.subBold).foregroundStyle(OP.C.ink)
                         Text(freshnessLine(hub.freshness)).font(OP.F.caption).foregroundStyle(OP.C.sub).multilineTextAlignment(.leading)
