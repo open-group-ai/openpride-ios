@@ -12,7 +12,6 @@ struct CommunityScreen: View {
                                 options: [(0, L("community.feed")), (1, L("community.groups"))])
                     .accessibilityIdentifier("community.section")
                 if segment == 0 {
-                    Text(L("community.feedNote")).font(OP.F.caption).foregroundStyle(OP.C.sub)
                     StateSwitch(state: feed, isEmpty: { $0.isEmpty }, emptyTitle: L("feed.empty.title"),
                                 emptyMessage: L("feed.empty.message"), emptyIcon: "bubble.left.and.bubble.right", retry: loadFeed) { posts in
                         LazyVStack(spacing: OP.S.s) {

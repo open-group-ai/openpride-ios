@@ -4332,19 +4332,19 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verificamos a fonte antes de guardares num plano privado."
+            "value": "Fonte verificada, guardado em privado"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We check the source before you save it to a private plan."
+            "value": "Source checked, saved privately"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comprobamos la fuente antes de que lo guardes en un plan privado."
+            "value": "Fuente verificada, guardado en privado"
           }
         }
       }
@@ -6563,19 +6563,19 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eventos, lugares, organizações e recursos por cidade, com fonte e atualidade"
+            "value": "Eventos e lugares por cidade"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Events, places, organisations and resources by city, with sources and freshness"
+            "value": "Events and places by city"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eventos, lugares, organizaciones y recursos por ciudad, con fuente y actualidad"
+            "value": "Eventos y lugares por ciudad"
           }
         }
       }
@@ -7661,29 +7661,6 @@
         }
       }
     },
-    "community.feedNote": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Publicações de grupos públicos."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Posts from public groups."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Publicaciones de grupos públicos."
-          }
-        }
-      }
-    },
     "community.groups": {
       "extractionState": "manual",
       "localizations": {
@@ -8127,19 +8104,19 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diz o que procuras: eventos, planos, apoio ou notícias."
+            "value": "Eventos, planos, apoio ou notícias"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tell me what you're looking for: events, plans, support or news."
+            "value": "Events, plans, support or news"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dime qué buscas: eventos, planes, apoyo o noticias."
+            "value": "Eventos, planes, apoyo o noticias"
           }
         }
       }
@@ -13811,29 +13788,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fuente: %@"
-          }
-        }
-      }
-    },
-    "news.sourcedNote": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notícias com fonte identificada. Os resumos por IA estão assinalados."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sourced stories. AI summaries are labelled."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noticias con fuente identificada. Los resúmenes por IA están señalados."
           }
         }
       }
