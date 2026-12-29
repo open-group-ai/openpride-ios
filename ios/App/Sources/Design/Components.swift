@@ -372,6 +372,7 @@ struct EmptyStateView: View {
         .lineLimit(nil)
         .fixedSize(horizontal: false, vertical: true)
         .padding()
+        .padding(.top, OP.S.l)
         .frame(minHeight: 200)
     }
 }
@@ -396,6 +397,7 @@ struct ErrorStateView: View {
         .lineLimit(nil)
         .fixedSize(horizontal: false, vertical: true)
         .padding()
+        .padding(.top, OP.S.l)
         .frame(minHeight: 220)
     }
 

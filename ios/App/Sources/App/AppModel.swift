@@ -22,6 +22,7 @@ final class AppModel {
     var newsPath = NavigationPath()
     var myLifePath = NavigationPath()
 
+    /// A question the Concierge asks as soon as it opens.
     var outingPrompt: String?
     var showConcierge = false
     var showSignIn = false
@@ -142,6 +143,12 @@ final class AppModel {
     // MARK: Navigation
 
     func presentSignIn() { showSignIn = true }
+
+    /// Opens the Concierge with the question already asked.
+    func ask(_ question: String) {
+        outingPrompt = question
+        showConcierge = true
+    }
 
     func path(for tab: AppTab) -> Binding<NavigationPath> {
         Binding(get: { [unowned self] in

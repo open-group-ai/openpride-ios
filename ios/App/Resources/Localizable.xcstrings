@@ -6836,22 +6836,22 @@
     "city.map.privacy": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Só mostramos coordenadas de eventos e lugares públicos (eventos aproximados a ~1 km). Nunca usamos a tua localização."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only public event and venue coordinates are shown (events rounded to ~1 km). Your location is never used."
+            "value": "Events are placed to about 1 km. Your location is never used."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo mostramos coordenadas de eventos y lugares públicos (eventos aproximados a ~1 km). Nunca usamos tu ubicación."
+            "value": "Eventos con precisión de 1 km aprox. Nunca usamos tu ubicación."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eventos com precisão de cerca de 1 km. Nunca usamos a tua localização."
           }
         }
       }
@@ -7894,22 +7894,22 @@
     "concierge.action.draftNote %@": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ — revê e publica no formulário de organização no site."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ — review and publish it in the organiser form on the website."
+            "value": "%@. Publish it on the website."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ — revísalo y publícalo en el formulario de organización en la web."
+            "value": "%@. Publícalo en la web."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Publica no site."
           }
         }
       }
@@ -8117,52 +8117,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eventos, planes, apoyo o noticias"
-          }
-        }
-      }
-    },
-    "concierge.tonight": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planeia esta noite no Porto"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan tonight in Porto"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planifica esta noche en Porto"
-          }
-        }
-      }
-    },
-    "concierge.weekend": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planeia o meu fim de semana em Lisboa"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan my weekend in Lisboa"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planifica mi fin de semana en Lisboa"
           }
         }
       }
@@ -12461,22 +12415,22 @@
     "intake.intro": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escolhe uma foto do cartaz ou um PDF. A IA preenche um rascunho do evento — revês tudo e nada é publicado automaticamente."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a photo of the poster or a PDF. The AI fills in an event draft — you review everything and nothing is published automatically."
+            "value": "Choose a poster photo or PDF. AI fills in a draft for you to check."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una foto del cartel o un PDF. La IA rellena un borrador del evento — revisas todo y nada se publica automáticamente."
+            "value": "Elige una foto del cartel o un PDF. La IA rellena un borrador para que lo revises."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolhe uma foto do cartaz ou um PDF. A IA preenche um rascunho para reveres."
           }
         }
       }
@@ -15914,22 +15868,22 @@
     "passport.selfReported": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Declarado por ti — não é um check-in verificado pelo organizador"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Self-reported — not a check-in verified by the organiser"
+            "value": "Added by you, not verified by the organiser"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Declarado por ti — no es un check-in verificado por el organizador"
+            "value": "Declarado por ti, no verificado por la organización"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declarado por ti, não verificado pelo organizador"
           }
         }
       }
@@ -19341,22 +19295,22 @@
     "receipt.notVerified": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não confirmado — verifica o estado"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not confirmed — check the state"
+            "value": "Not confirmed. Check the state."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No confirmado — revisa el estado"
+            "value": "No confirmado. Revisa el estado."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não confirmado. Verifica o estado."
           }
         }
       }
@@ -21891,29 +21845,6 @@
         }
       }
     },
-    "welcome.accessHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Damos prioridade a eventos onde o organizador confirmou estes recursos."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We prioritise events where the organizer confirmed these features."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Priorizamos eventos donde la organización confirmó estas características."
-          }
-        }
-      }
-    },
     "welcome.city": {
       "extractionState": "manual",
       "localizations": {
@@ -21986,22 +21917,22 @@
     "welcome.privacy": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nunca pedimos pronomes, identidade de género, orientação ou estado civil. Podes mudar tudo mais tarde em «O que sigo»."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We never ask for pronouns, gender identity, orientation or relationship status. You can change everything later in “What I follow”."
+            "value": "We never ask for pronouns, gender identity, orientation or relationship status."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunca pedimos pronombres, identidad de género, orientación ni estado civil. Puedes cambiarlo todo más tarde en «Lo que sigo»."
+            "value": "Nunca pedimos pronombres, identidad de género, orientación ni estado civil."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nunca pedimos pronomes, identidade de género, orientação ou estado civil."
           }
         }
       }
@@ -22009,22 +21940,22 @@
     "welcome.role": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Como vais usar o OpenPride? (opcional)"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How will you use OpenPride? (optional)"
+            "value": "How will you use OpenPride?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Cómo usarás OpenPride? (opcional)"
+            "value": "¿Cómo usarás OpenPride?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como vais usar o OpenPride?"
           }
         }
       }
@@ -22032,22 +21963,22 @@
     "welcome.roleHint": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Só muda o que mostramos primeiro. Não dá permissões."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only changes what we show first. It grants no permissions."
+            "value": "Only changes what you see first."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo cambia lo que mostramos primero. No concede permisos."
+            "value": "Solo cambia lo que ves primero."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só muda o que vês primeiro."
           }
         }
       }
@@ -22239,22 +22170,22 @@
     "welcome.sub": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Três escolhas rápidas para mostrarmos primeiro o que te interessa. Tudo é opcional."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Three quick choices so we show what matters to you first. Everything is optional."
+            "value": "Choose what you want to see first. Everything is optional."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tres elecciones rápidas para mostrarte primero lo que te interesa. Todo es opcional."
+            "value": "Elige lo que quieres ver primero. Todo es opcional."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolhe o que queres ver primeiro. Tudo é opcional."
           }
         }
       }
@@ -22301,29 +22232,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Temas que seguir"
-          }
-        }
-      }
-    },
-    "welcome.topicsHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usados para recomendações e para o resumo, se o ativares."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Used for recommendations and for the digest, if you turn it on."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se usan para recomendaciones y para el resumen, si lo activas."
           }
         }
       }
@@ -23803,22 +23711,22 @@
     "day.locationUnknown": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Local por confirmar — vê a fonte"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Location not confirmed — see source"
+            "value": "Location not confirmed. See source."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lugar sin confirmar — consulta la fuente"
+            "value": "Lugar sin confirmar. Consulta la fuente."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local por confirmar. Vê a fonte."
           }
         }
       }
@@ -24726,13 +24634,13 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desatualizado — confirme antes de ir"
+            "value": "Desatualizado: confirma antes de ir"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Out of date — check before you go"
+            "value": "Out of date: check before you go"
           }
         },
         "es": {
@@ -25551,22 +25459,22 @@
     "attend.hostHint": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A organização gere as inscrições e o acesso à reunião. O OpenPride nunca pede nem guarda links de reunião."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The host manages registration and any meeting access. OpenPride never asks for or stores a meeting link."
+            "value": "The host handles registration and access."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La organización gestiona la inscripción y el acceso a la reunión. OpenPride nunca pide ni guarda enlaces de reunión."
+            "value": "La organización gestiona la inscripción y el acceso."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A organização trata das inscrições e do acesso."
           }
         }
       }
@@ -25666,22 +25574,22 @@
     "attend.privateHint": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guardado em privado — só você vê isto. Não reserva lugar e a organização não é avisada."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved privately — only you see this. It does not reserve a place and the host is not told."
+            "value": "Only you see this. It doesn’t reserve a place."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardado en privado: solo tú lo ves. No reserva plaza y no se avisa a la organización."
+            "value": "Solo tú lo ves. No reserva plaza."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só tu vês isto. Não reserva lugar."
           }
         }
       }
@@ -26280,6 +26188,121 @@
           "stringUnit": {
             "state": "translated",
             "value": "De uma ligação"
+          }
+        }
+      }
+    },
+    "home.try": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probar ahora"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimentar agora"
+          }
+        }
+      }
+    },
+    "concierge.tonight %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan tonight %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planifica esta noche %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planeia esta noite %@"
+          }
+        }
+      }
+    },
+    "concierge.weekend %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan my weekend %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planifica mi fin de semana %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planeia o meu fim de semana %@"
+          }
+        }
+      }
+    },
+    "concierge.inCity %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "em %@"
+          }
+        }
+      }
+    },
+    "concierge.inPorto": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in Porto"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en Porto"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no Porto"
           }
         }
       }

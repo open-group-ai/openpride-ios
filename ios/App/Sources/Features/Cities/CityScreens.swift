@@ -514,7 +514,7 @@ struct PlaceDetailScreen: View {
             } else {
                 ForEach(facts) { f in
                     VStack(alignment: .leading, spacing: 2) {
-                        Label(Lk("a11yfeature", f.normalizedFeature) + (f.value ? "" : " — " + L("common.no")),
+                        Label(Lk("a11yfeature", f.normalizedFeature) + (f.value ? "" : ": " + L("common.no")),
                               systemImage: f.value ? "checkmark.circle" : "xmark.circle").font(OP.F.subBold)
                         if let e = f.evidence { Text(Lf("place.evidence", e)).font(OP.F.caption).foregroundStyle(OP.C.sub) }
                         if let d = OPJSON.date(f.checkedAt) { Text(Lf("place.checkedAt", L10n.day(d))).font(OP.F.caption).foregroundStyle(OP.C.sub) }

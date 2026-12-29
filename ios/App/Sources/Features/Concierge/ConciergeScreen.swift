@@ -133,6 +133,7 @@ struct ConciergeScreen: View {
             if let prompt = app.outingPrompt {
                 model.input = prompt
                 app.outingPrompt = nil
+                submit()
             }
         }
         .onDisappear { request?.cancel() }

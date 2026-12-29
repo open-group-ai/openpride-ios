@@ -43,7 +43,7 @@ struct HomeScreen: View {
         .task(id: "\(app.sessionEpoch)-\(app.followsEpoch)") { await load() }
     }
 
-    /// Photo, a greeting and one question. The question opens the Concierge.
+    /// Photo, a greeting and one question. The question opens the Concierge; a guest's first tap asks one for them.
     private var hero: some View {
         PhotoPanel(photo: Photo.city(app.user?.city) ?? .pride, minHeight: 300) {
             Text(app.user.map { Lf("home.greeting %@", $0.chosenName?.nilIfEmpty ?? $0.displayName) } ?? L("home.hero"))
@@ -51,14 +51,21 @@ struct HomeScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, OP.S.xs)
+            if !app.isSignedIn {
+                Button { app.ask(L("concierge.example.1")) } label: { Label(L("home.try"), systemImage: "sparkles") }
+                    .buttonStyle(.opPrimary)
+                    .accessibilityHint(L("concierge.example.1"))
+                    .accessibilityIdentifier("home.try")
+                    .padding(.bottom, OP.S.xxs)
+            }
             ConciergeEntryCard()
         }
     }
 
     private var shortcuts: some View {
         TileRow {
-            ask("concierge.tonight", "home.tonight", "moon.stars.fill")
-            ask("concierge.weekend", "home.weekend", "sun.max.fill")
+            ask("concierge.tonight %@", "home.tonight", "moon.stars.fill")
+            ask("concierge.weekend %@", "home.weekend", "sun.max.fill")
             NavigationLink(value: Route.capture(nil)) { ActionTile(title: L("home.fromLink"), symbol: "link") }
                 .accessibilityLabel(L("capture.navTitle"))
                 .accessibilityIdentifier("capture.entry")
@@ -66,11 +73,15 @@ struct HomeScreen: View {
     }
 
     private func ask(_ prompt: String, _ title: String, _ symbol: String) -> some View {
-        Button {
-            app.outingPrompt = L(prompt)
-            app.showConcierge = true
-        } label: { ActionTile(title: L(title), symbol: symbol) }
-        .accessibilityLabel(L(prompt))
+        let question = Lf(prompt, place)
+        return Button { app.ask(question) } label: { ActionTile(title: L(title), symbol: symbol) }
+            .accessibilityLabel(question)
+    }
+
+    /// "in Lisboa": the member's city, or Lisboa for a guest. Portuguese says "no Porto" but "em" for the others.
+    private var place: String {
+        let city = app.user?.city?.nilIfEmpty ?? "Lisboa"
+        return city == "Porto" ? L("concierge.inPorto") : Lf("concierge.inCity %@", city)
     }
 
     @ViewBuilder private var signedIn: some View {

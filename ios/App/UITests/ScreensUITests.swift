@@ -15,6 +15,9 @@ final class ScreensUITests: XCTestCase {
         find(app, "concierge.entry")
         find(app, "event.card")
         picture("\(prefix)-welcome")
+        find(app, "home.try").tap()
+        find(app, "event.row")
+        picture("\(prefix)-try")
 
         app = try launch(extra + ["-OPInitialLink", "openpride://me"], language, signedIn: false)
         find(app, "mylife.signIn").tap()
@@ -72,6 +75,6 @@ final class ScreensUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         guard ProcessInfo.processInfo.environment["SHOTS"] != nil, let jpeg = shot.image.jpegData(compressionQuality: 0.6) else { return }
-        print("OA-SHOT-BEGIN \(name).jpg\n\(jpeg.base64EncodedString(options: .lineLength76Characters))\nOA-SHOT-END")
+        print("OA-SHOT-BEGIN \(name).jpg\n\(jpeg.base64EncodedString(options: [.lineLength76Characters, .endLineWithLineFeed]))\nOA-SHOT-END")
     }
 }
