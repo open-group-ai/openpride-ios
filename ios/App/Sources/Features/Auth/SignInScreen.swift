@@ -31,10 +31,12 @@ struct SignInScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: OP.S.l) {
-                    PrideBar()
-                    Text(mode == .signIn ? L("auth.signIn.title") : L("auth.signUp.title")).font(OP.F.h1)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("auth.title")
+                    PhotoPanel(photo: .pride, minHeight: 168) {
+                        Text(mode == .signIn ? L("auth.signIn.title") : L("auth.signUp.title")).font(OP.F.hero)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("auth.title")
+                    }
                     SegmentedChoice(label: L("auth.mode"), selection: $mode,
                                     options: [(Mode.signIn, L("auth.signIn")), (Mode.signUp, L("auth.signUp"))])
                         .accessibilityIdentifier("auth.mode")

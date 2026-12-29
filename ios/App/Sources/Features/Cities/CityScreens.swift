@@ -12,7 +12,7 @@ struct CitiesScreen: View {
                         emptyMessage: L("cities.empty.message"), emptyIcon: "building.2", retry: load) { hubs in
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: OP.S.s)], spacing: OP.S.s) {
                     ForEach(hubs) { c in
-                        NavigationLink(value: Route.city(c.slug)) { CityRow(city: c) }.buttonStyle(.plain)
+                        NavigationLink(value: Route.city(c.slug)) { CityRow(city: c) }.buttonStyle(.opPress)
                     }
                 }
             }
@@ -36,16 +36,12 @@ struct CitiesScreen: View {
 private struct CityRow: View {
     let city: CityHubSummary
     var body: some View {
-        VStack(alignment: .leading, spacing: OP.S.xs) {
-            HStack {
-                Text(city.name).font(OP.F.h3)
-                Spacer()
-                LaunchBadge(status: city.launchStatus)
-            }
+        PhotoPanel(photo: Photo.city(city.name) ?? .pride, minHeight: 150) {
+            LaunchBadge(status: city.launchStatus)
+            Text(city.name).font(OP.F.h1)
             Text([Lf("cities.upcoming", city.upcomingEvents ?? 0), Lf("cities.places", city.places ?? 0)].joined(separator: " · "))
-                .font(OP.F.sub).foregroundStyle(OP.C.sub)
+                .font(OP.F.subBold)
         }
-        .opCard()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("city.row")
     }
@@ -82,10 +78,10 @@ struct CityHubScreen: View {
                     header(hub)
                     FilterChip(title: L("filter.accessible"), isOn: $accessible)
                     section(L("city.thisWeek"), hub.thisWeek.isEmpty ? L("city.thisWeek.empty") : nil) {
-                        ForEach(hub.thisWeek) { e in NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain) }
+                        ForEach(hub.thisWeek) { e in NavigationLink(value: Route.event(e.slug)) { EventRow(event: e) }.buttonStyle(.opPress) }
                     }
                     section(L("city.free"), hub.free.isEmpty ? L("city.free.empty") : nil) {
-                        ForEach(hub.free) { e in NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain) }
+                        ForEach(hub.free) { e in NavigationLink(value: Route.event(e.slug)) { EventRow(event: e) }.buttonStyle(.opPress) }
                     }
                     section(L("city.places"), hub.places.isEmpty ? L("city.places.empty") : nil) {
                         ForEach(hub.places) { p in NavigationLink(value: Route.place(p.slug)) { PlaceRow(place: p) }.buttonStyle(.plain) }
@@ -101,6 +97,7 @@ struct CityHubScreen: View {
                             HubResourceRow(resource: r)
                         }
                     }
+                    quality(hub)
                     notes(hub.notes)
                     Button { correction = hub.city } label: { Label(L("correction.title"), systemImage: "exclamationmark.bubble") }
                         .buttonStyle(.opSecondary)
@@ -113,6 +110,7 @@ struct CityHubScreen: View {
         .accessibilityIdentifier("city.hub")
         .background(OP.C.bg2)
         .navigationTitle(state.value?.city.name ?? L("cities.title"))
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if state.value != nil {
                 ToolbarItem(placement: .secondaryAction) {
@@ -130,44 +128,50 @@ struct CityHubScreen: View {
 
     private func header(_ hub: CityHubResponse) -> some View {
         VStack(alignment: .leading, spacing: OP.S.s) {
-            HStack(spacing: OP.S.xs) {
-                LaunchBadge(status: hub.city.launchStatus)
-                if hub.city.isDemo == true { DemoBadge() }
+            PhotoPanel(photo: Photo.city(hub.city.name) ?? .pride, minHeight: 200) {
+                AdaptiveRow {
+                    LaunchBadge(status: hub.city.launchStatus)
+                    if hub.city.isDemo == true { DemoBadge() }
+                }
+                Text(hub.city.name).font(OP.F.hero).accessibilityAddTraits(.isHeader)
+                if let c = hub.counts {
+                    Text([Lf("city.count.events", c.events ?? 0), Lf("city.count.places", c.places ?? 0)].joined(separator: " · "))
+                        .font(OP.F.subBold)
+                }
             }
             followButton(hub.city)
             if let followError { InlineError(error: followError) }
-            if let c = hub.counts {
-                Text([Lf("city.count.events", c.events ?? 0), Lf("city.count.places", c.places ?? 0),
-                      Lf("city.count.orgs", c.organizations ?? 0), Lf("city.count.resources", c.resources ?? 0)].joined(separator: " · "))
-                    .font(OP.F.sub).foregroundStyle(OP.C.sub)
-            }
-            Button { showQuality = true } label: {
-                HStack(spacing: OP.S.s) {
-                    // Own ring instead of the system accessory gauge, whose dim track made the score fail
-                    // contrast in dark mode; the button's label already speaks the score.
-                    let score = hub.quality?.score ?? 0
-                    ZStack {
-                        Circle().stroke(OP.C.line, lineWidth: 5)
-                        Circle().trim(from: 0, to: CGFloat(min(max(score, 0), 100)) / 100)
-                            .stroke(OP.C.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                        Text("\(score)").font(OP.F.captionBold).foregroundStyle(OP.C.ink).minimumScaleFactor(0.6)
-                    }
-                    .frame(width: 44, height: 44)
-                    .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("city.quality")).font(OP.F.subBold).foregroundStyle(OP.C.ink)
-                        Text(freshnessLine(hub.freshness)).font(OP.F.caption).foregroundStyle(OP.C.sub).multilineTextAlignment(.leading)
-                    }
-                    Spacer()
-                    Image(systemName: "info.circle").foregroundStyle(OP.C.accent)
-                }
-                .opCard()
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Lf("city.quality.a11y", hub.quality?.score ?? 0))
-            .accessibilityHint(L("city.quality.hint"))
         }
+    }
+
+    /// How current the listings are. Useful to know, but not before the listings themselves.
+    private func quality(_ hub: CityHubResponse) -> some View {
+        Button { showQuality = true } label: {
+            HStack(spacing: OP.S.s) {
+                // Own ring instead of the system accessory gauge, whose dim track made the score fail
+                // contrast in dark mode; the button's label already speaks the score.
+                let score = hub.quality?.score ?? 0
+                ZStack {
+                    Circle().stroke(OP.C.line, lineWidth: 5)
+                    Circle().trim(from: 0, to: CGFloat(min(max(score, 0), 100)) / 100)
+                        .stroke(OP.C.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Text("\(score)").font(OP.F.captionBold).foregroundStyle(OP.C.ink).minimumScaleFactor(0.6)
+                }
+                .frame(width: 44, height: 44)
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("city.quality")).font(OP.F.subBold).foregroundStyle(OP.C.ink)
+                    Text(freshnessLine(hub.freshness)).font(OP.F.caption).foregroundStyle(OP.C.sub).multilineTextAlignment(.leading)
+                }
+                Spacer()
+                Image(systemName: "info.circle").foregroundStyle(OP.C.accent)
+            }
+            .opCard()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Lf("city.quality.a11y", hub.quality?.score ?? 0))
+        .accessibilityHint(L("city.quality.hint"))
     }
 
     /// Follow / Following (a topic follow). Signed-out members get the sign-in sheet.
@@ -451,7 +455,7 @@ struct PlaceDetailScreen: View {
                     }
                     if let events = d.events, !events.isEmpty {
                         SectionHeader(title: L("place.events"))
-                        ForEach(events) { e in NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain) }
+                        ForEach(events) { e in NavigationLink(value: Route.event(e.slug)) { EventRow(event: e) }.buttonStyle(.opPress) }
                     }
                     if let n = d.neighbours, !n.isEmpty { related(n) }
                     VStack(alignment: .leading, spacing: OP.S.xxs) {

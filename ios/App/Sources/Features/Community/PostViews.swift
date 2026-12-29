@@ -27,11 +27,14 @@ struct PostCard: View {
                     menu
                 }
             } else {
-                HStack(alignment: .firstTextBaseline, spacing: OP.S.xs) {
-                    author
+                HStack(spacing: OP.S.s) {
+                    InitialsAvatar(name: post.authorName ?? L("post.member"))
+                    VStack(alignment: .leading, spacing: 2) {
+                        author
+                        time
+                    }
                     badges
-                    Spacer()
-                    time
+                    Spacer(minLength: 0)
                     menu
                 }
             }
@@ -51,9 +54,11 @@ struct PostCard: View {
             HStack(spacing: OP.S.l) {
                 Button { Task { await react() } } label: {
                     Label("\(post.reactions ?? 0)", systemImage: post.reacted == true ? "heart.fill" : "heart")
+                        .symbolEffect(.bounce, value: post.reacted == true)
                         .frame(minWidth: OP.S.touch, minHeight: OP.S.touch)
                         .contentShape(Rectangle())
                 }
+                .sensoryFeedback(.selection, trigger: post.reacted == true)
                 .foregroundStyle(post.reacted == true ? OP.C.accent : OP.C.sub)
                 .accessibilityLabel(Lf("post.reactions %lld", post.reactions ?? 0))
                 .accessibilityValue(post.reacted == true ? L("a11y.on") : L("a11y.off"))
@@ -166,6 +171,7 @@ struct CommentsSheet: View {
                     ForEach(list) { c in
                         VStack(alignment: .leading, spacing: OP.S.xxs) {
                             HStack {
+                                InitialsAvatar(name: c.authorName ?? L("post.member"), size: 28)
                                 Text(c.authorName ?? L("post.member")).font(OP.F.subBold)
                                 Spacer()
                                 Text(L10n.relative(c.createdAt)).font(OP.F.caption).foregroundStyle(OP.C.sub)

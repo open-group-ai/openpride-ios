@@ -1,0 +1,46 @@
+{
+ "cities": [
+  {
+   "city": "Lisboa",
+   "country": "PT",
+   "events": 42
+  },
+  {
+   "city": "Porto",
+   "country": "PT",
+   "events": 17
+  }
+ ],
+ "hubs": [
+  {
+   "id": "9864a212-90c2-52f3-893e-051c6c78aa8f",
+   "slug": "lisboa",
+   "name": "Lisboa",
+   "country": "PT",
+   "timezone": "Europe/Lisbon",
+   "locale": "pt-PT",
+   "currency": "EUR",
+   "lat": 38.72,
+   "lng": -9.14,
+   "launch_status": "live",
+   "is_demo": false,
+   "places": 18,
+   "upcoming_events": 42
+  },
+  {
+   "id": "32cce6cf-b045-578a-a55f-00579cf974e7",
+   "slug": "porto",
+   "name": "Porto",
+   "country": "PT",
+   "timezone": "Europe/Lisbon",
+   "locale": "pt-PT",
+   "currency": "EUR",
+   "lat": 41.15,
+   "lng": -8.61,
+   "launch_status": "live",
+   "is_demo": false,
+   "places": 9,
+   "upcoming_events": 17
+  }
+ ]
+}

@@ -8239,22 +8239,22 @@
     "concierge.intro.message": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pesquiso só em conteúdos publicados no OpenPride. Nada é guardado ou reservado sem a tua confirmação."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "I only search content published on OpenPride. Nothing is saved or booked without your confirmation."
+            "value": "Nothing is saved or booked until you confirm."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo busco en contenido publicado en OpenPride. Nada se guarda ni reserva sin tu confirmación."
+            "value": "Nada se guarda ni reserva sin tu confirmación."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada é guardado ou reservado sem confirmares."
           }
         }
       }
@@ -8531,29 +8531,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entra para guardar o planificar"
-          }
-        }
-      }
-    },
-    "concierge.signedOutNote": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entra para guardar eventos ou criar planos."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in to save events or create plans."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entra para guardar eventos o crear planes."
           }
         }
       }
@@ -10260,52 +10237,6 @@
         }
       }
     },
-    "event.demoNote": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exemplo de demonstração: este evento não é real."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Demo example: this event is not real."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ejemplo de demostración: este evento no es real."
-          }
-        }
-      }
-    },
-    "event.externalSource": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fonte externa"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "External source"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fuente externa"
-          }
-        }
-      }
-    },
     "event.family": {
       "extractionState": "manual",
       "localizations": {
@@ -10509,29 +10440,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Evento de OpenParty"
-          }
-        }
-      }
-    },
-    "event.source.rsvpThere": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bilhetes e presenças são geridos na fonte original."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tickets and RSVPs are handled at the original source."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las entradas y asistencias se gestionan en la fuente original."
           }
         }
       }
@@ -11975,29 +11883,6 @@
         }
       }
     },
-    "home.tagline": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comunidade, eventos e apoio LGBTQ+, perto de ti."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LGBTQ+ community, events and support near you."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comunidad, eventos y apoyo LGBTQ+ cerca de ti."
-          }
-        }
-      }
-    },
     "home.upcoming": {
       "extractionState": "manual",
       "localizations": {
@@ -12017,29 +11902,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Próximos eventos"
-          }
-        }
-      }
-    },
-    "home.welcome": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bem-vinde ao OpenPride"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Welcome to OpenPride"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Te damos la bienvenida a OpenPride"
           }
         }
       }
@@ -13259,29 +13121,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Organizar"
-          }
-        }
-      }
-    },
-    "mylife.organize.footer": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Organizer Studio está na web. A app só prepara rascunhos e nunca cria nem publica eventos."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Organizer Studio is on the web. The app only prepares drafts and never creates or publishes events."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Organizer Studio está en la web. La app solo prepara borradores y nunca crea ni publica eventos."
           }
         }
       }
@@ -23504,22 +23343,22 @@
     "workflows.open": {
       "extractionState": "manual",
       "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fluxos verificados do Concierge"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verified Concierge workflows"
+            "value": "Step-by-step plans"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Flujos verificados del Concierge"
+            "value": "Planes paso a paso"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planos passo a passo"
           }
         }
       }
@@ -25019,29 +24858,6 @@
         }
       }
     },
-    "practical.missingHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alguns detalhes não estão confirmados. Pergunte antes de ir:"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Some details are not confirmed. Ask before you go:"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Algunos detalles no están confirmados. Pregunta antes de ir:"
-          }
-        }
-      }
-    },
     "practical.askSource": {
       "extractionState": "manual",
       "localizations": {
@@ -26353,29 +26169,6 @@
         }
       }
     },
-    "discover.photoCredits": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fotos: August Dominus (CC0) · Daniel Villafruela (CC BY-SA 4.0)"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Photos: August Dominus (CC0) · Daniel Villafruela (CC BY-SA 4.0)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fotos: August Dominus (CC0) · Daniel Villafruela (CC BY-SA 4.0)"
-          }
-        }
-      }
-    },
     "discover.allCities": {
       "extractionState": "manual",
       "localizations": {
@@ -26395,6 +26188,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todas las ciudades"
+          }
+        }
+      }
+    },
+    "home.hero": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What’s on, near you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planes cerca de ti"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que há perto de ti"
+          }
+        }
+      }
+    },
+    "home.tonight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tonight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta noche"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje à noite"
+          }
+        }
+      }
+    },
+    "home.weekend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekend"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finde"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fim de semana"
+          }
+        }
+      }
+    },
+    "home.fromLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From a link"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde un enlace"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De uma ligação"
           }
         }
       }

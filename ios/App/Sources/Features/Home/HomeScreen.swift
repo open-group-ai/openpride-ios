@@ -8,42 +8,69 @@ struct HomeScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: OP.S.l) {
-                header
-                ConciergeEntryCard()
-                ForEach(["concierge.tonight", "concierge.weekend"], id: \.self) { key in
-                    Button {
-                        app.outingPrompt = L(key)
-                        app.showConcierge = true
-                    } label: {
-                        Label(L(key), systemImage: key == "concierge.tonight" ? "moon.stars" : "calendar")
-                            .font(OP.F.bodyBold).multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, minHeight: OP.S.touch, alignment: .leading)
-                            .opCard()
-                    }.buttonStyle(.plain)
+                VStack(spacing: OP.S.xs) {
+                    hero
+                    shortcuts
                 }
-                CaptureEntryCard()
                 if app.isSignedIn { signedIn } else { signedOut }
             }
-            .padding(OP.S.gutter)
+            .padding(.horizontal, OP.S.gutter)
+            .padding(.top, OP.S.xs)
+            .padding(.bottom, OP.S.xl)
             .frame(maxWidth: 820)
             .frame(maxWidth: .infinity)
         }
         .background(OP.C.bg2)
         .navigationTitle(L("tab.home"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 3) {
+                    Text(verbatim: "OpenPride").font(OP.F.headline).foregroundStyle(OP.C.ink)
+                    PrideBar(height: 3).frame(width: 64)
+                }
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .accessibilityElement(children: .combine)
+            }
+            if let unread = home.value?.notifications.filter({ $0.readAt == nil }).count, unread > 0 {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: Route.notifications) { Image(systemName: "bell.badge").frame(minWidth: OP.S.touch, minHeight: OP.S.touch) }
+                        .accessibilityLabel(Lf("home.notifications %lld", unread))
+                }
+            }
+        }
         .refreshable { await load() }
         .task(id: "\(app.sessionEpoch)-\(app.followsEpoch)") { await load() }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: OP.S.xs) {
-            PrideBar()
-            if let u = app.user {
-                Text(Lf("home.greeting %@", u.chosenName?.nilIfEmpty ?? u.displayName)).font(OP.F.h1)
-            } else {
-                Text(L("home.welcome")).font(OP.F.h1)
-                Text(L("home.tagline")).font(OP.F.body).foregroundStyle(OP.C.sub)
-            }
+    /// Photo, a greeting and one question. The question opens the Concierge.
+    private var hero: some View {
+        PhotoPanel(photo: Photo.city(app.user?.city) ?? .pride, minHeight: 300) {
+            Text(app.user.map { Lf("home.greeting %@", $0.chosenName?.nilIfEmpty ?? $0.displayName) } ?? L("home.hero"))
+                .font(OP.F.hero)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.bottom, OP.S.xs)
+            ConciergeEntryCard()
         }
+    }
+
+    private var shortcuts: some View {
+        TileRow {
+            ask("concierge.tonight", "home.tonight", "moon.stars.fill")
+            ask("concierge.weekend", "home.weekend", "sun.max.fill")
+            NavigationLink(value: Route.capture(nil)) { ActionTile(title: L("home.fromLink"), symbol: "link") }
+                .accessibilityLabel(L("capture.navTitle"))
+                .accessibilityIdentifier("capture.entry")
+        }
+    }
+
+    private func ask(_ prompt: String, _ title: String, _ symbol: String) -> some View {
+        Button {
+            app.outingPrompt = L(prompt)
+            app.showConcierge = true
+        } label: { ActionTile(title: L(title), symbol: symbol) }
+        .accessibilityLabel(L(prompt))
     }
 
     @ViewBuilder private var signedIn: some View {
@@ -52,7 +79,7 @@ struct HomeScreen: View {
                 if h.going.isEmpty && h.saved.isEmpty && h.plans.isEmpty && h.followedOrgEvents.isEmpty && h.groupsActivity.isEmpty {
                     EmptyStateView(title: L("home.empty.title"), message: L("home.empty.message"), systemImage: "calendar.badge.plus")
                 }
-                eventSection(L("home.going"), h.going)
+                eventSection(L("home.going"), h.going, lead: true)
                 if let picks = h.forYou { forYouSection(picks) }
                 eventSection(L("home.saved"), h.saved)
                 if !h.plans.isEmpty {
@@ -85,12 +112,6 @@ struct HomeScreen: View {
                         .disabled(a.groupSlug == nil)
                     }
                 }
-                if !h.notifications.isEmpty {
-                    NavigationLink(value: Route.notifications) {
-                        Label(Lf("home.notifications %lld", h.notifications.filter { $0.readAt == nil }.count), systemImage: "bell")
-                            .font(OP.F.bodyBold).opCard()
-                    }.buttonStyle(.plain)
-                }
             }
         }
     }
@@ -100,14 +121,10 @@ struct HomeScreen: View {
             SectionHeader(title: L("home.upcoming"))
             StateSwitch(state: upcoming, isEmpty: { $0.isEmpty }, emptyTitle: L("events.empty.title"),
                         emptyMessage: L("events.empty.message"), emptyIcon: "calendar", retry: load) { events in
-                LazyVStack(spacing: OP.S.s) {
-                    ForEach(events) { e in
-                        NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain)
-                    }
-                }
+                EventStack(events: events)
             }
             VStack(alignment: .leading, spacing: OP.S.s) {
-                Text(L("home.join.title")).font(OP.F.h3)
+                Text(L("home.join.title")).font(OP.F.h2)
                 Text(L("home.join.message")).font(OP.F.sub).foregroundStyle(OP.C.sub)
                     .accessibilityIdentifier("home.join.message")
                 Button(L("home.join.action")) { app.presentSignIn() }.buttonStyle(.opPrimary)
@@ -127,14 +144,13 @@ struct HomeScreen: View {
             }
             .opCard()
         } else {
-            Text(L("home.forYouHint")).font(OP.F.sub).foregroundStyle(OP.C.sub)
             ForEach(picks) { p in
                 NavigationLink(value: Route.event(p.event.slug)) {
                     VStack(alignment: .leading, spacing: OP.S.xxs) {
                         if !p.explanation.isEmpty {
                             Label(p.explanation, systemImage: "sparkle").font(OP.F.captionBold).foregroundStyle(OP.C.accent)
                         }
-                        EventCard(event: p.event)
+                        EventRow(event: p.event)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -145,11 +161,13 @@ struct HomeScreen: View {
         }
     }
 
-    @ViewBuilder private func eventSection(_ title: String, _ events: [Event]) -> some View {
+    @ViewBuilder private func eventSection(_ title: String, _ events: [Event], lead: Bool = false) -> some View {
         if !events.isEmpty {
             SectionHeader(title: title)
-            ForEach(events) { e in
-                NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain)
+            if lead { EventStack(events: events) } else {
+                ForEach(events) { e in
+                    NavigationLink(value: Route.event(e.slug)) { EventRow(event: e) }.buttonStyle(.opPress)
+                }
             }
         }
     }
@@ -168,51 +186,26 @@ struct HomeScreen: View {
     }
 }
 
+/// Looks like the field it leads to: one tap and you are typing your question.
 struct ConciergeEntryCard: View {
     @Environment(AppModel.self) private var app
     var body: some View {
         Button { app.showConcierge = true } label: {
-            HStack(alignment: .top, spacing: OP.S.m) {
-                Image(systemName: "sparkles").font(.title2).foregroundStyle(OP.C.onAccent)
-                    .frame(width: 48, height: 48).background(OP.C.accent, in: RoundedRectangle(cornerRadius: OP.R.md))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: OP.S.xxs) {
-                    Text(L("concierge.title")).font(OP.F.h3).foregroundStyle(OP.C.ink)
-                    Text(L("concierge.entry")).font(OP.F.sub).foregroundStyle(OP.C.sub).multilineTextAlignment(.leading)
-                }
+            HStack(spacing: OP.S.s) {
+                Image(systemName: "sparkles").foregroundStyle(OP.C.accent).accessibilityHidden(true)
+                Text(L("concierge.entry")).font(OP.F.body).foregroundStyle(OP.C.sub).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").foregroundStyle(OP.C.sub).accessibilityHidden(true)
+                Image(systemName: "arrow.up.circle.fill").font(.title2).foregroundStyle(OP.C.accent).accessibilityHidden(true)
             }
-            .padding(OP.S.m)
-            .background(OP.C.accentSoft, in: RoundedRectangle(cornerRadius: OP.R.lg))
+            .padding(.horizontal, OP.S.m)
+            .padding(.vertical, OP.S.xs)
+            .frame(minHeight: 54)
+            .background(OP.C.card, in: RoundedRectangle(cornerRadius: 27))
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.opPress)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(L("concierge.title")), \(L("concierge.entry"))")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("concierge.entry")
-    }
-}
-
-/// Entry to "Save an event from a link" (the web app links it from Home too).
-struct CaptureEntryCard: View {
-    var body: some View {
-        NavigationLink(value: Route.capture(nil)) {
-            HStack(alignment: .top, spacing: OP.S.m) {
-                Image(systemName: "link.badge.plus").font(.title3).foregroundStyle(OP.C.accent)
-                    .frame(width: 40, height: 40).background(OP.C.accentSoft, in: RoundedRectangle(cornerRadius: OP.R.sm))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: OP.S.xxs) {
-                    Text(L("capture.navTitle")).font(OP.F.headline).foregroundStyle(OP.C.ink).multilineTextAlignment(.leading)
-                    Text(L("capture.entryTrust")).font(OP.F.sub).foregroundStyle(OP.C.sub).multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").foregroundStyle(OP.C.sub).accessibilityHidden(true)
-            }
-            .opCard()
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("capture.entry")
     }
 }

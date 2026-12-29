@@ -28,17 +28,26 @@ struct InboxScreen: View {
                             VStack(alignment: .leading, spacing: OP.S.s) {
                                 let d = item.facts
                                 Text(d.title ?? item.sourceUrl ?? L("tab.inbox")).font(OP.F.headline)
-                                Text([d.startsAt, d.timezone, d.venue, d.price, d.currency, d.accessibility]
-                                    .compactMap { $0 }.joined(separator: " · "))
-                                if let url = item.sourceUrl.flatMap(URL.init(string:)), url.scheme == "https" {
-                                    Link(url.host ?? url.absoluteString, destination: url)
+                                let when = Self.when(d.startsAt, d.timezone)
+                                ForEach(Self.facts(d, when: when), id: \.text) { f in
+                                    Label(f.text, systemImage: f.symbol).font(OP.F.sub).foregroundStyle(OP.C.sub)
                                 }
-                                if !d.cancelled {
-                                    Button(L("watch.plan")) { Task { await plan(item.id) } }
+                                if let url = item.sourceUrl.flatMap(URL.init(string:)), url.scheme == "https" {
+                                    Link(destination: url) { Label(url.host ?? url.absoluteString, systemImage: "link").font(OP.F.subBold) }
                                         .frame(minHeight: OP.S.touch)
                                 }
-                                ShareLink(item: [d.title, d.startsAt, d.venue, item.sourceUrl].compactMap { $0 }.joined(separator: "\n"))
-                            }.opCard()
+                                AdaptiveRow {
+                                    if !d.cancelled {
+                                        Button(L("watch.plan")) { Task { await plan(item.id) } }.buttonStyle(.opSecondary)
+                                    }
+                                    ShareLink(item: [d.title, when, d.venue, item.sourceUrl].compactMap { $0 }.joined(separator: "\n")) {
+                                        Label(L("common.share"), systemImage: "square.and.arrow.up")
+                                    }
+                                    .buttonStyle(.opSecondary)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .opCard()
                         }
                     }.padding()
                 }
@@ -48,6 +57,21 @@ struct InboxScreen: View {
             .refreshable { await load() }
             .onChange(of: scene) { _, value in if value == .active { Task { await load() } } }
         }
+    }
+
+    /// The date in the event's own time zone; words the source gave that are no date stay as they are.
+    private static func when(_ value: String?, _ timezone: String?) -> String? {
+        guard let value, let date = OPJSON.date(value) else { return value }
+        var style = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()
+        if let zone = timezone.flatMap(TimeZone.init(identifier:)) { style.timeZone = zone }
+        return date.formatted(style)
+    }
+
+    private static func facts(_ d: InboxResponse.Item.Facts, when: String?) -> [(text: String, symbol: String)] {
+        [(when, "calendar"), (d.venue, "mappin.and.ellipse"),
+         (d.price.map { [$0, d.currency].compactMap { $0 }.joined(separator: " ") }, "eurosign.circle"),
+         (d.accessibility, "figure.roll")]
+            .compactMap { f in f.0?.nilIfEmpty.map { ($0, f.1) } }
     }
 
     private func load() async {

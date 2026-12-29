@@ -13,21 +13,37 @@ struct MyLifeScreen: View {
         List {
             if let u = app.user {
                 Section {
-                    VStack(alignment: .leading, spacing: OP.S.xxs) {
-                        Text(u.chosenName?.nilIfEmpty ?? u.displayName).font(OP.F.h2)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("mylife.name")
-                        if let p = u.pronouns, !p.isEmpty { Text(p).font(OP.F.sub).foregroundStyle(OP.C.sub) }
-                        if let e = u.email {
-                            // Named, so VoiceOver announces what the address is (the audit found the bare address not human-readable).
-                            Text(e).font(OP.F.caption).foregroundStyle(OP.C.sub)
-                                .accessibilityLabel("\(L("auth.email")): \(e)")
-                                .accessibilityIdentifier("mylife.email")
+                    HStack(spacing: OP.S.m) {
+                        InitialsAvatar(name: u.chosenName?.nilIfEmpty ?? u.displayName, size: 64)
+                            .padding(4)
+                            .overlay { Circle().stroke(AngularGradient(colors: OP.C.spectrum + [OP.C.spectrum[0]], center: .center), lineWidth: 3) }
+                        VStack(alignment: .leading, spacing: OP.S.xxs) {
+                            Text(u.chosenName?.nilIfEmpty ?? u.displayName).font(OP.F.h2)
+                                .accessibilityAddTraits(.isHeader)
+                                .accessibilityIdentifier("mylife.name")
+                            if let p = u.pronouns, !p.isEmpty { Text(p).font(OP.F.sub).foregroundStyle(OP.C.sub) }
+                            if let e = u.email {
+                                // Named, so VoiceOver announces what the address is (the audit found the bare address not human-readable).
+                                Text(e).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                                    .accessibilityLabel("\(L("auth.email")): \(e)")
+                                    .accessibilityIdentifier("mylife.email")
+                            }
                         }
-                        PrideBar(height: 3).padding(.top, OP.S.xs)
                     }
-                    .padding(.vertical, OP.S.xs)
+                    VStack(spacing: OP.S.xs) {
+                        TileRow {
+                            tile(.rsvps, L("mylife.rsvps"), "ticket.fill", id: "mylife.rsvps")
+                            tile(.saved, L("mylife.saved"), "bookmark.fill", id: "mylife.saved")
+                        }
+                        TileRow {
+                            tile(.plans, L("mylife.plans"), "map.fill", id: "mylife.plans")
+                            tile(.passport, L("passport.title"), "book.closed.fill", id: "mylife.passport")
+                        }
+                    }
                 }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: OP.S.xs, leading: 0, bottom: OP.S.xs, trailing: 0))
+                .listRowSeparator(.hidden)
                 if !invites.isEmpty {
                     Section {
                         ForEach(invites) { inv in inviteRow(inv) }
@@ -35,13 +51,10 @@ struct MyLifeScreen: View {
                     } header: { ListSectionHeader(title: L("org.invites.title")) }
                 }
                 Section {
-                    row(.rsvps, L("mylife.rsvps"), "checkmark.circle", id: "mylife.rsvps")
-                    row(.saved, L("mylife.saved"), "bookmark", id: "mylife.saved")
-                    row(.passport, L("passport.title"), "book.closed", id: "mylife.passport")
-                    row(.plans, L("mylife.plans"), "list.bullet.rectangle", id: "mylife.plans")
+                    row(.inbox, L("tab.inbox"), "tray", id: "mylife.inbox")
                     row(.capture(nil), L("capture.navTitle"), "link.badge.plus", id: "mylife.capture")
                     row(.workflows, L("workflows.title"), "sparkles.rectangle.stack", id: "mylife.workflows")
-                    row(.follows, L("me.profile.follows"), "bell", id: "mylife.follows")
+                    row(.follows, L("me.profile.follows"), "heart", id: "mylife.follows")
                     NavigationLink(value: Route.notifications) {
                         Label(L("mylife.notifications"), systemImage: "bell")
                             .badge(u.unreadNotifications ?? 0)
@@ -56,7 +69,7 @@ struct MyLifeScreen: View {
                     }
                     .frame(minHeight: OP.S.touch)
                     .accessibilityHint(L("a11y.opensWebsite"))
-                } header: { ListSectionHeader(title: L("mylife.organize")) } footer: { Text(L("mylife.organize.footer")).foregroundStyle(OP.C.sub) }
+                } header: { ListSectionHeader(title: L("mylife.organize")) }
                 Section {
                     row(.profile, L("mylife.profile"), "person.text.rectangle", id: "mylife.profile")
                     row(.privacy, L("mylife.privacy"), "lock.shield", id: "mylife.privacyScreen")
@@ -68,18 +81,21 @@ struct MyLifeScreen: View {
                 } header: { ListSectionHeader(title: L("mylife.account")) }
             } else {
                 Section {
-                    VStack(alignment: .leading, spacing: OP.S.s) {
-                        PrideBar()
-                        Text(L("mylife.signedOut.title")).font(OP.F.h2)
+                    PhotoPanel(photo: .pride, minHeight: 280) {
+                        Text(L("mylife.signedOut.title")).font(OP.F.hero)
+                            .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("mylife.signedOut.title")
-                        Text(L("mylife.signedOut.message")).font(OP.F.sub).foregroundStyle(OP.C.sub)
+                        Text(L("mylife.signedOut.message")).font(OP.F.body)
+                            .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("mylife.signedOut.message")
+                            .padding(.bottom, OP.S.s)
                         Button(L("auth.signIn")) { app.presentSignIn() }.buttonStyle(.opPrimary)
                             .accessibilityIdentifier("mylife.signIn")
                     }
-                    .padding(.vertical, OP.S.xs)
                 }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
             }
             Section {
                 Button(L("legal.privacy")) { safari = IdentifiableURL(url: app.environment.web("/privacy")) }.frame(minHeight: OP.S.touch)
@@ -87,9 +103,11 @@ struct MyLifeScreen: View {
                 Button(L("legal.terms")) { safari = IdentifiableURL(url: app.environment.web("/terms")) }.frame(minHeight: OP.S.touch)
                     .accessibilityIdentifier("mylife.terms")
                 Text(L("mylife.notDating")).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                #if DEBUG
                 if app.environment != .production {
                     Text("API: \(app.environment.baseURL.host ?? "")").font(OP.F.caption).foregroundStyle(OP.C.sub)
                 }
+                #endif
             } header: { ListSectionHeader(title: L("mylife.about")) }
         }
         .opReadableListWidth()
@@ -147,6 +165,12 @@ struct MyLifeScreen: View {
         }
     }
 
+    /// Inside a list every tile needs its own tap, so these are buttons and not links.
+    private func tile(_ r: Route, _ title: String, _ icon: String, id: String) -> some View {
+        Button { app.push(r) } label: { ActionTile(title: title, symbol: icon) }
+            .accessibilityIdentifier(id)
+    }
+
     private func row(_ r: Route, _ title: String, _ icon: String, id: String) -> some View {
         NavigationLink(value: r) { Label(title, systemImage: icon) }.frame(minHeight: OP.S.touch)
             .accessibilityIdentifier(id)
@@ -175,7 +199,7 @@ struct RSVPsScreen: View {
                             NavigationLink(value: Route.event(e.slug)) {
                                 VStack(alignment: .leading, spacing: OP.S.xxs) {
                                     if e.rsvp == "waitlist" { Badge(text: L("rsvp.waitlist"), tone: .warning) }
-                                    EventCard(event: e)
+                                    EventRow(event: e)
                                 }
                             }.buttonStyle(.plain)
                         }
@@ -211,7 +235,7 @@ struct SavedScreen: View {
                     VStack(alignment: .leading, spacing: OP.S.s) {
                         if !s.events.isEmpty {
                             SectionHeader(title: L("saved.events"))
-                            ForEach(s.events) { e in NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain) }
+                            ForEach(s.events) { e in NavigationLink(value: Route.event(e.slug)) { EventRow(event: e) }.buttonStyle(.opPress) }
                         }
                         if !s.organizations.isEmpty {
                             SectionHeader(title: L("discover.organizations"))

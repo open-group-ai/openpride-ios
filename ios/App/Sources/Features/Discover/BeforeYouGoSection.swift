@@ -10,15 +10,27 @@ struct BeforeYouGoSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: OP.S.s) {
-            VStack(alignment: .leading, spacing: OP.S.xxs) {
-                Text(L("practical.title")).font(OP.F.h3).accessibilityAddTraits(.isHeader)
-                Text(L("practical.intro")).font(OP.F.sub).foregroundStyle(OP.C.sub)
-                    .fixedSize(horizontal: false, vertical: true)
+            Text(L("practical.title")).font(OP.F.h3).accessibilityAddTraits(.isHeader)
+            if !known.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(known.enumerated()), id: \.element.id) { i, f in
+                        if i > 0 { Divider().overlay(OP.C.line) }
+                        BeforeYouGoRow(field: f, openExternal: openExternal)
+                    }
+                }
             }
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(practical.fields.enumerated()), id: \.element.id) { i, f in
-                    if i > 0 { Divider().overlay(OP.C.line) }
-                    BeforeYouGoRow(field: f, openExternal: openExternal)
+            // Said once for all of them, instead of one "Not confirmed" row each.
+            if !open.isEmpty {
+                Text(L("practical.status.unknown")).font(OP.F.subBold).foregroundStyle(OP.C.sub)
+                Flow {
+                    ForEach(open) { f in
+                        Text(L(f.field.labelKey)).font(OP.F.sub).foregroundStyle(OP.C.ink)
+                            .padding(.horizontal, OP.S.s).padding(.vertical, OP.S.xs)
+                            .background(OP.C.bg2, in: RoundedRectangle(cornerRadius: OP.R.lg))
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(BeforeYouGoRow.lines(f).map(\.text).joined(separator: ". "))
+                            .accessibilityIdentifier("event.beforeYouGo.\(f.field.rawValue)")
+                    }
                 }
             }
             footer
@@ -29,11 +41,13 @@ struct BeforeYouGoSection: View {
         .accessibilityIdentifier("event.beforeYouGo")
     }
 
+    /// Nothing is known beyond the name of the field.
+    private var open: [PracticalFieldSummary] { practical.fields.filter { BeforeYouGoRow.lines($0).count == 2 && $0.status == .unknown } }
+    private var known: [PracticalFieldSummary] { practical.fields.filter { f in !open.contains { $0.id == f.id } } }
+
     @ViewBuilder private var footer: some View {
         if practical.uncertainCount > 0 {
             VStack(alignment: .leading, spacing: OP.S.xxs) {
-                Text(L("practical.missingHint")).font(OP.F.sub)
-                    .fixedSize(horizontal: false, vertical: true)
                 if let action = practical.nextAction { nextAction(action) }
             }
         } else {

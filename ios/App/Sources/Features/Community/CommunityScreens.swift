@@ -67,7 +67,7 @@ struct GroupsList: View {
     }
 
     private func link(_ g: CommunityGroup) -> some View {
-        NavigationLink(value: Route.group(g.slug ?? g.id)) { GroupRow(group: g).opCard() }.buttonStyle(.plain)
+        NavigationLink(value: Route.group(g.slug ?? g.id)) { GroupRow(group: g).opCard() }.buttonStyle(.opPress)
             .accessibilityIdentifier("group.row")
     }
 
@@ -85,23 +85,29 @@ struct GroupRow: View {
     var fullDescription = false
     @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
-        VStack(alignment: .leading, spacing: OP.S.xxs) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: OP.S.xs))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: OP.S.s))
+        layout {
+          InitialsAvatar(name: group.name, size: fullDescription ? 64 : 48)
+          VStack(alignment: .leading, spacing: OP.S.xxs) {
             // A column at accessibility sizes, so the name is not broken mid-word beside the badges.
             AdaptiveRow(spacing: OP.S.xs) {
-                Text(group.name).font(OP.F.headline)
+                Text(group.name).font(fullDescription ? OP.F.h2 : OP.F.headline).foregroundStyle(OP.C.ink).multilineTextAlignment(.leading)
                 if group.isDemo == true { DemoBadge() }
                 if group.visibility == "private" { Image(systemName: "lock").foregroundStyle(OP.C.sub).accessibilityLabel(L("group.private")) }
             }
             if let d = group.description, !d.isEmpty {
                 // Shown in full at accessibility sizes (the audit reported the two-line preview as clipped).
                 Text(d).font(OP.F.sub).foregroundStyle(OP.C.sub)
+                    .multilineTextAlignment(.leading)
                     .lineLimit(fullDescription || typeSize.isAccessibilitySize ? nil : 2)
             }
             HStack(spacing: OP.S.xs) {
                 if let m = group.members { Text(Lf("group.members %lld", m)).font(OP.F.caption).foregroundStyle(OP.C.sub) }
                 if let c = group.city { Text("· \(c)").font(OP.F.caption).foregroundStyle(OP.C.sub) }
-                if let t = group.topic { Badge(text: t) }
+                if let t = group.topic, fullDescription { Badge(text: t) }
             }
+          }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

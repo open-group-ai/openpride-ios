@@ -21,8 +21,8 @@ struct NewsListScreen: View {
                 StateSwitch(state: state, isEmpty: { $0.isEmpty }, emptyTitle: L("news.empty.title"),
                             emptyMessage: L("news.empty.message"), emptyIcon: "newspaper", retry: load) { items in
                     LazyVStack(spacing: OP.S.s) {
-                        ForEach(items) { n in
-                            NavigationLink(value: Route.news(n.id)) { NewsRow(item: n) }.buttonStyle(.plain)
+                        ForEach(Array(items.enumerated()), id: \.element.id) { i, n in
+                            NavigationLink(value: Route.news(n.id)) { NewsRow(item: n, lead: i == 0) }.buttonStyle(.opPress)
                         }
                     }
                 }
@@ -46,10 +46,12 @@ struct NewsListScreen: View {
 
 struct NewsRow: View {
     let item: NewsItem
+    /// The newest story is larger; the rest show headline and source, with a short preview.
+    var lead = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// Three-line previews in the list; at accessibility sizes the preview is shown in full
+    /// Short previews in the list; at accessibility sizes the preview is shown in full
     /// instead of being cut off after a few words.
-    private var previewLines: Int? { typeSize.isAccessibilitySize ? nil : 3 }
+    private var previewLines: Int? { typeSize.isAccessibilitySize ? nil : lead ? 4 : 2 }
     var body: some View {
         VStack(alignment: .leading, spacing: OP.S.xs) {
             if typeSize.isAccessibilitySize {
@@ -58,10 +60,11 @@ struct NewsRow: View {
             } else {
                 HStack(spacing: OP.S.xs) { meta; Spacer(); date }
             }
-            Text(item.title).font(OP.F.headline).multilineTextAlignment(.leading)
+            Text(item.title).font(lead ? OP.F.h1 : OP.F.headline).foregroundStyle(OP.C.ink).multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
             if let s = item.localizedSummary(locale: L10n.apiLocale), !s.isEmpty {
                 Text(s).font(OP.F.sub).foregroundStyle(OP.C.sub).lineLimit(previewLines)
+                    .multilineTextAlignment(.leading)
                     .accessibilityIdentifier("news.preview")
                 Label(L("news.aiSummary"), systemImage: "sparkles").font(OP.F.caption).foregroundStyle(OP.C.sub)
             } else if let e = item.excerpt, !e.isEmpty {
@@ -74,8 +77,14 @@ struct NewsRow: View {
     }
 
     @ViewBuilder private var meta: some View {
-        Text(item.sourceName ?? "").font(OP.F.captionBold).foregroundStyle(OP.C.accent)
-        if let k = item.kind { Badge(text: L("news.kind.\(k)")) }
+        if let source = item.sourceName, !source.isEmpty {
+            HStack(spacing: OP.S.xs) {
+                InitialsAvatar(name: source, size: 28)
+                Text(source).font(OP.F.captionBold).foregroundStyle(OP.C.ink)
+            }
+        }
+        // Plain news needs no label; opinion, press releases and the like do.
+        if let k = item.kind, k != "news" { Badge(text: L("news.kind.\(k)")) }
         if item.status == "retracted" { Badge(text: L("news.retracted"), tone: .warning) }
     }
 
@@ -116,10 +125,13 @@ struct NewsDetailScreen: View {
                 Label(L("news.retractedNote"), systemImage: "exclamationmark.triangle").font(OP.F.subBold).foregroundStyle(OP.C.amber)
             }
             Text(n.title).font(OP.F.h1).accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: OP.S.xxs) {
-                Text(Lf("news.source %@", n.sourceName ?? "")).font(OP.F.subBold)
+            HStack(alignment: .top, spacing: OP.S.s) {
+              InitialsAvatar(name: n.sourceName ?? "", size: 44)
+              VStack(alignment: .leading, spacing: OP.S.xxs) {
+                Text(n.sourceName ?? "").font(OP.F.subBold).accessibilityLabel(Lf("news.source %@", n.sourceName ?? ""))
                 if let owner = n.sourceOwner, !owner.isEmpty { Text(owner).font(OP.F.caption).foregroundStyle(OP.C.sub) }
                 if let p = OPJSON.date(n.publishedAt) { Text(L10n.dateTime(p)).font(OP.F.caption).foregroundStyle(OP.C.sub) }
+              }
             }
             if let s = n.localizedSummary(locale: L10n.apiLocale), !s.isEmpty {
                 VStack(alignment: .leading, spacing: OP.S.xs) {

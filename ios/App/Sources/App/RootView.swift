@@ -102,7 +102,6 @@ struct TabRoot: View {
         case .discover: DiscoverScreen()
         case .community: CommunityScreen()
         case .news: NewsListScreen()
-        case .inbox: InboxScreen().id(app.sessionEpoch)
         case .myLife: MyLifeScreen()
         }
     }
@@ -124,6 +123,7 @@ struct RouteView: View {
         case .saved: SavedScreen()
         case .plans: PlansScreen()
         case .notifications: NotificationsScreen().id(app.sessionEpoch)
+        case .inbox: InboxScreen().id(app.sessionEpoch)
         case .profile: ProfileEditorScreen()
         case .privacy: PrivacyScreen()
         case .blocks: BlocksScreen()

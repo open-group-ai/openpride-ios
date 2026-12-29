@@ -1,0 +1,47 @@
+{
+ "group": {
+  "id": "1468a43d-b84d-5f44-9bee-a2d432a9dbb0",
+  "slug": "tuesday-choir",
+  "name": "Tuesday Choir",
+  "description": "We sing every Tuesday. No audition.",
+  "visibility": "public",
+  "city": "Lisboa",
+  "topic": "music",
+  "is_demo": false,
+  "members": 64,
+  "role": "member"
+ },
+ "membership": {
+  "role": "member",
+  "status": "active"
+ },
+ "canRead": true,
+ "posts": [
+  {
+   "id": "673e1fd4-9c90-58d8-aa43-223797f6e4c1",
+   "kind": "post",
+   "body": "First concert date is set. Thank you all for a wonderful autumn!",
+   "poll_options": null,
+   "image_url": null,
+   "alt_text": null,
+   "created_at": "@-2h@",
+   "group_id": "1468a43d-b84d-5f44-9bee-a2d432a9dbb0",
+   "event_id": null,
+   "is_demo": false,
+   "author_id": "bccb149d-0d59-51f0-815e-20b2b18392d2",
+   "author_name": "Marta Reis",
+   "author_type": "member",
+   "reactions": 24,
+   "reacted": true,
+   "comments": 6,
+   "poll_counts": null,
+   "my_vote": null,
+   "group": {
+    "id": "1468a43d-b84d-5f44-9bee-a2d432a9dbb0",
+    "slug": "tuesday-choir",
+    "name": "Tuesday Choir"
+   }
+  }
+ ],
+ "pending": []
+}

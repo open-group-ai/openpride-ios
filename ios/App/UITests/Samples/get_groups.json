@@ -1,0 +1,54 @@
+{
+ "groups": [
+  {
+   "id": "97f5b791-8f44-5545-a8f4-be4f81cd7ae8",
+   "slug": "porto-pride-runners",
+   "name": "Porto Pride Runners",
+   "description": "Easy 5 km, then coffee.",
+   "visibility": "public",
+   "city": "Porto",
+   "topic": "sports",
+   "is_demo": false,
+   "members": 38,
+   "role": null
+  },
+  {
+   "id": "fbaa1448-fcaf-5f1e-b599-c29fcde73f56",
+   "slug": "rainbow-families-circle",
+   "name": "Rainbow Families Circle",
+   "description": "Playdates, tips and picnics.",
+   "visibility": "public",
+   "city": "Lisboa",
+   "topic": "family",
+   "is_demo": false,
+   "members": 112,
+   "role": null
+  },
+  {
+   "id": "5ece4f9d-c8b1-55c1-9666-dc55811e32e8",
+   "slug": "queer-book-table",
+   "name": "Queer Book Table",
+   "description": "One book a month.",
+   "visibility": "public",
+   "city": "Lisboa",
+   "topic": "books",
+   "is_demo": false,
+   "members": 27,
+   "role": null
+  }
+ ],
+ "mine": [
+  {
+   "id": "1468a43d-b84d-5f44-9bee-a2d432a9dbb0",
+   "slug": "tuesday-choir",
+   "name": "Tuesday Choir",
+   "description": "We sing every Tuesday. No audition.",
+   "visibility": "public",
+   "city": "Lisboa",
+   "topic": "music",
+   "is_demo": false,
+   "members": 64,
+   "role": "member"
+  }
+ ]
+}

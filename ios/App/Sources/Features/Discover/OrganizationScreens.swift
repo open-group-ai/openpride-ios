@@ -82,7 +82,7 @@ struct OrganizationDetailScreen: View {
                     if let actionError { InlineError(error: actionError) }
                     if let events = d.events, !events.isEmpty {
                         SectionHeader(title: L("org.events"))
-                        ForEach(events) { e in NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain) }
+                        ForEach(events) { e in NavigationLink(value: Route.event(e.slug)) { EventRow(event: e) }.buttonStyle(.opPress) }
                     }
                     if let groups = d.groups, !groups.isEmpty {
                         SectionHeader(title: L("org.groups"))

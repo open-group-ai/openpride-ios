@@ -139,35 +139,46 @@ struct ConciergeScreen: View {
         .onChange(of: app.sessionEpoch) { request?.cancel(); model = ConciergeModel() }
     }
 
-    private var intro: some View {
-        VStack(alignment: .leading, spacing: OP.S.s) {
-            PrideBar()
-            Text(L("concierge.intro.title")).font(OP.F.h2)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("concierge.title")
-            Text(L("concierge.intro.message")).font(OP.F.sub).foregroundStyle(OP.C.sub)
-            NavigationLink(value: Route.workflows) {
-                Label(L("workflows.open"), systemImage: "sparkles.rectangle.stack").font(OP.F.subBold)
-                    .frame(maxWidth: .infinity, minHeight: OP.S.touch, alignment: .leading)
-            }
-            .accessibilityIdentifier("concierge.workflows")
-            if !app.isSignedIn {
-                Label(L("concierge.signedOutNote"), systemImage: "person.crop.circle.badge.questionmark").font(OP.F.caption).foregroundStyle(OP.C.sub)
-            }
-            if model.turns.isEmpty {
-                VStack(alignment: .leading, spacing: OP.S.xs) {
-                    ForEach(["concierge.example.1", "concierge.example.2", "concierge.example.3"], id: \.self) { k in
-                        Button { model.input = L(k); inputFocused = true } label: {
-                            Text(L(k)).font(OP.F.sub).multilineTextAlignment(.leading)
-                                .padding(.horizontal, OP.S.s).frame(minHeight: OP.S.touch, alignment: .leading)
-                                .background(OP.C.card, in: RoundedRectangle(cornerRadius: OP.R.sm))
-                                .overlay(RoundedRectangle(cornerRadius: OP.R.sm).stroke(OP.C.line))
-                        }
-                        .buttonStyle(.plain)
-                    }
+    @ViewBuilder private var intro: some View {
+        if model.turns.isEmpty {
+            VStack(alignment: .leading, spacing: OP.S.m) {
+                PhotoPanel(photo: Photo.city(app.user?.city) ?? .pride, minHeight: 200) {
+                    Text(L("concierge.intro.title")).font(OP.F.hero)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("concierge.title")
                 }
+                VStack(spacing: OP.S.xs) {
+                    example("concierge.example.1", "sun.max.fill")
+                    example("concierge.example.2", "figure.2.and.child.holdinghands")
+                    example("concierge.example.3", "lifepreserver.fill")
+                    NavigationLink(value: Route.workflows) { row(L("workflows.open"), "sparkles.rectangle.stack.fill", "chevron.right") }
+                        .buttonStyle(.opPress)
+                        .accessibilityIdentifier("concierge.workflows")
+                }
+                Label(L("concierge.intro.message"), systemImage: "lock").font(OP.F.caption).foregroundStyle(OP.C.sub)
             }
         }
+    }
+
+    /// One tap asks the question; there is nothing left to type.
+    private func example(_ key: String, _ symbol: String) -> some View {
+        Button { model.input = L(key); submit() } label: { row(L(key), symbol, "arrow.up") }
+            .buttonStyle(.opPress)
+    }
+
+    private func row(_ text: String, _ symbol: String, _ trailing: String) -> some View {
+        HStack(spacing: OP.S.s) {
+            Image(systemName: symbol).foregroundStyle(OP.C.accent).frame(width: 28).accessibilityHidden(true)
+            Text(text).font(OP.F.subBold).foregroundStyle(OP.C.ink).multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: trailing).imageScale(.small).foregroundStyle(OP.C.sub).accessibilityHidden(true)
+        }
+        .padding(.horizontal, OP.S.m).padding(.vertical, OP.S.s)
+        .frame(minHeight: 52)
+        .background(OP.C.card, in: RoundedRectangle(cornerRadius: OP.R.lg))
+        .overlay(RoundedRectangle(cornerRadius: OP.R.lg).stroke(OP.C.line))
+        .contentShape(RoundedRectangle(cornerRadius: OP.R.lg))
     }
 
     private var composer: some View {
@@ -255,7 +266,7 @@ private struct TurnView: View {
             }
 
             ForEach(Array(r.events.enumerated()), id: \.element.id) { i, e in
-                NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain)
+                NavigationLink(value: Route.event(e.slug)) { EventRow(event: e) }.buttonStyle(.opPress)
                 if r.intent?["intent"]?.stringValue == "plan" ||
                     r.proposedActions.contains(where: { $0.type == "create_plan" && r.supportsPlan($0.eventIds) }) {
                     OutingFacts(event: e, previous: i > 0 ? r.events[i - 1] : nil)
