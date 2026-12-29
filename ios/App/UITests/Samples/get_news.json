@@ -1,0 +1,84 @@
+{
+ "news": [
+  {
+   "id": "554ab8b8-1824-528a-ae33-c9e99c6ef0bc",
+   "url": "https://example.com/1",
+   "title": "A new community centre opens its doors in the old tram depot",
+   "published_at": "@-3h@",
+   "language": "en",
+   "region": "pt",
+   "topics": [
+    "community"
+   ],
+   "kind": "news",
+   "excerpt": "Three floors, a library and a kitchen. The first week is free for everyone.",
+   "summary": null,
+   "summary_translations": {},
+   "status": "published",
+   "source_name": "Harbour Press",
+   "source_homepage": "https://example.com",
+   "source_owner": null,
+   "corrections": 0
+  },
+  {
+   "id": "1bf98457-2c27-5006-8db5-1f97093bf7a3",
+   "url": "https://example.com/2",
+   "title": "City choir wins the winter song contest",
+   "published_at": "@-8h@",
+   "language": "en",
+   "region": "pt",
+   "topics": [
+    "culture"
+   ],
+   "kind": "news",
+   "excerpt": "Forty voices, one standing ovation.",
+   "summary": null,
+   "summary_translations": {},
+   "status": "published",
+   "source_name": "Corner Weekly",
+   "source_homepage": "https://example.com",
+   "source_owner": null,
+   "corrections": 0
+  },
+  {
+   "id": "2f8a3fb4-3444-54bf-883a-92dfed1d2b27",
+   "url": "https://example.com/3",
+   "title": "What we learned from ten years of Pride",
+   "published_at": "@-20h@",
+   "language": "en",
+   "region": "pt",
+   "topics": [
+    "rights"
+   ],
+   "kind": "opinion",
+   "excerpt": "Volunteers look back at the first march.",
+   "summary": null,
+   "summary_translations": {},
+   "status": "published",
+   "source_name": "Rua Aberta",
+   "source_homepage": "https://example.com",
+   "source_owner": null,
+   "corrections": 0
+  },
+  {
+   "id": "39b187c2-45f5-5d1a-b174-89af468c84b1",
+   "url": "https://example.com/4",
+   "title": "Swimming club adds a second evening",
+   "published_at": "@-30h@",
+   "language": "en",
+   "region": "pt",
+   "topics": [
+    "sports"
+   ],
+   "kind": "news",
+   "excerpt": "Wednesday joins Friday after a long waiting list.",
+   "summary": null,
+   "summary_translations": {},
+   "status": "published",
+   "source_name": "Harbour Press",
+   "source_homepage": "https://example.com",
+   "source_owner": null,
+   "corrections": 0
+  }
+ ]
+}

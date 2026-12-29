@@ -113,6 +113,10 @@ targets:
     sources:
       - path: App/UITests
         includes: ["**/*.swift"]
+      # Sample answers for the screen pictures; they belong to the tests and never ship.
+      - path: App/UITests/Samples
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: OpenPride
     settings:

@@ -275,7 +275,7 @@ final class AttendanceTests: XCTestCase {
             }
         }
         let en = try XCTUnwrap(app.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
-        XCTAssertEqual(en.localizedString(forKey: "attend.privateHint", value: nil, table: nil).hasPrefix("Saved privately — only you see this"), true)
+        XCTAssertEqual(en.localizedString(forKey: "attend.privateHint", value: nil, table: nil).hasPrefix("Only you see this"), true)
         XCTAssertEqual(en.localizedString(forKey: "attend.status.closed", value: nil, table: nil), "Registration closed")
         XCTAssertEqual(en.localizedString(forKey: "attend.withdrawn.online", value: nil, table: nil), "Online option withdrawn by the host")
     }

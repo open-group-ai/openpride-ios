@@ -108,6 +108,8 @@ let project = Project(
             deploymentTargets: deploymentTarget,
             infoPlist: .default,
             sources: ["App/UITests/**/*.swift"],
+            // Sample answers for the screen pictures; they belong to the tests and never ship.
+            resources: [.folderReference(path: "App/UITests/Samples")],
             dependencies: [.target(name: "OpenPride")]
         ),
     ],

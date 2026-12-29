@@ -222,33 +222,117 @@ struct SectionHeader: View {
 
 // MARK: Event card
 
+/// Cover, date and price at a glance; title, time and place below. Everything else waits on the event page.
 struct EventCard: View {
     let event: Event
+    /// The first card of a page may stand taller.
+    var coverHeight: CGFloat = 132
+
     var body: some View {
-        VStack(alignment: .leading, spacing: OP.S.xs) {
+        VStack(alignment: .leading, spacing: 0) {
+            EventCover(event: event).frame(height: coverHeight)
+                .overlay(alignment: .bottomLeading) { DayTile(date: event.startDate, tz: event.timezone).padding(OP.S.s) }
+                .overlay(alignment: .bottomTrailing) { EventPrice(event: event).padding(OP.S.s) }
+            VStack(alignment: .leading, spacing: OP.S.xxs) {
+                EventFlags(event: event)
+                Text(event.title).font(OP.F.h3).foregroundStyle(OP.C.ink).multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(event.whenAndWhere).font(OP.F.sub).foregroundStyle(OP.C.sub).multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(OP.S.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(OP.C.card)
+        .clipShape(RoundedRectangle(cornerRadius: OP.R.lg))
+        .overlay(RoundedRectangle(cornerRadius: OP.R.lg).stroke(OP.C.line))
+        .contentShape(RoundedRectangle(cornerRadius: OP.R.lg))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("event.card")
+    }
+}
+
+/// The same event as one line of a list.
+struct EventRow: View {
+    let event: Event
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: OP.S.s) {
+            if !typeSize.isAccessibilitySize {
+                EventCover(event: event, small: true).frame(width: 76, height: 76)
+                    .clipShape(RoundedRectangle(cornerRadius: OP.R.md))
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                EventFlags(event: event)
+                Text(event.title).font(OP.F.headline).foregroundStyle(OP.C.ink).multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(L10n.dateTime(event.startDate, tz: event.timezone)).font(OP.F.subBold).foregroundStyle(OP.C.accent)
+                Text([event.place, L10n.price(event)].compactMap { $0 }.joined(separator: " · "))
+                    .font(OP.F.sub).foregroundStyle(OP.C.sub).multilineTextAlignment(.leading)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(OP.S.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(OP.C.card, in: RoundedRectangle(cornerRadius: OP.R.lg))
+        .overlay(RoundedRectangle(cornerRadius: OP.R.lg).stroke(OP.C.line))
+        .contentShape(RoundedRectangle(cornerRadius: OP.R.lg))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("event.row")
+    }
+}
+
+struct EventPrice: View {
+    let event: Event
+    /// A price nobody stated is said in words on the event page, not in a corner of the picture.
+    private var known: Bool { L10n.price(event) != L("attend.priceUnknown") }
+    var body: some View {
+        if known { label }
+    }
+    private var label: some View {
+        Text(L10n.price(event)).font(OP.F.subBold).foregroundStyle(OP.C.ink)
+            .padding(.horizontal, OP.S.s).padding(.vertical, 6)
+            .background(OP.C.card, in: Capsule())
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+}
+
+/// Only what changes the decision to go: sample data, cancelled, online.
+private struct EventFlags: View {
+    let event: Event
+    var body: some View {
+        if event.isDemo == true || event.isCancelled || event.attendFormat == .online || event.attendFormat == .hybrid {
             AdaptiveRow {
-                if let c = event.category { Badge(text: L10n.category(c), tone: .accent) }
+                if event.isCancelled { Badge(text: L("event.cancelled"), tone: .warning) }
                 if event.attendFormat == .online || event.attendFormat == .hybrid {
                     Badge(text: L(event.attendFormat.labelKey), systemImage: "globe")
                 }
                 if event.isDemo == true { DemoBadge() }
-                if event.isCancelled { Badge(text: L("event.cancelled"), tone: .warning) }
             }
-            Text(event.title).font(OP.F.headline).foregroundStyle(OP.C.ink).multilineTextAlignment(.leading)
-            Label(L10n.dateTime(event.startDate, tz: event.timezone), systemImage: "calendar").font(OP.F.sub).foregroundStyle(OP.C.sub)
-            if let place = [event.venueName, event.city].compactMap({ $0 }).filter({ !$0.isEmpty }).joined(separator: " · ").nilIfEmpty {
-                Label(place, systemImage: "mappin.and.ellipse").font(OP.F.sub).foregroundStyle(OP.C.sub)
-            }
-            AdaptiveRow {
-                Text(L10n.price(event)).font(OP.F.subBold).foregroundStyle(OP.C.ink)
-                if event.familyFriendly == true { Badge(text: L("event.family"), systemImage: "figure.2.and.child.holdinghands") }
-                if event.alcoholFree == true { Badge(text: L("event.alcoholFree"), systemImage: "drop") }
-            }
-            if event.isExternal { Text(L("event.externalSource")).font(OP.F.caption).foregroundStyle(OP.C.sub) }
         }
-        .opCard()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("event.card")
+    }
+}
+
+extension Event {
+    var place: String? { [venueName, city].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ").nilIfEmpty }
+    var whenAndWhere: String {
+        [L10n.dateTime(startDate, tz: timezone).nilIfEmpty, place].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+/// One tall card, then lines: the next event stands out and the rest stays easy to scan.
+struct EventStack: View {
+    let events: [Event]
+    var body: some View {
+        LazyVStack(spacing: OP.S.s) {
+            ForEach(Array(events.enumerated()), id: \.element.id) { i, event in
+                NavigationLink(value: Route.event(event.slug)) {
+                    if i == 0 { EventCard(event: event, coverHeight: 168) } else { EventRow(event: event) }
+                }
+                .buttonStyle(.opPress)
+            }
+        }
     }
 }
 
@@ -288,6 +372,7 @@ struct EmptyStateView: View {
         .lineLimit(nil)
         .fixedSize(horizontal: false, vertical: true)
         .padding()
+        .padding(.top, OP.S.l)
         .frame(minHeight: 200)
     }
 }
@@ -312,6 +397,7 @@ struct ErrorStateView: View {
         .lineLimit(nil)
         .fixedSize(horizontal: false, vertical: true)
         .padding()
+        .padding(.top, OP.S.l)
         .frame(minHeight: 220)
     }
 

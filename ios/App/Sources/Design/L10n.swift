@@ -57,6 +57,11 @@ enum L10n {
         default: return L(e.priceStatus == "paid" ? "event.paid" : "attend.priceUnknown")
         }
     }
+    /// `step_free` → "Step-free entry"; a value the app has no words for is shown without its underscores.
+    static func accessibility(_ code: String) -> String {
+        let key = "practical.field.\(code)", text = L(key)
+        return text == key ? code.replacingOccurrences(of: "_", with: " ").capitalized : text
+    }
     static func category(_ c: String?) -> String {
         guard let c, !c.isEmpty else { return "" }
         let key = "category.\(c)"

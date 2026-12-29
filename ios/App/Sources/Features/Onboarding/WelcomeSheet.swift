@@ -55,12 +55,12 @@ struct WelcomeSheet: View {
                 }
                 Section {
                     CategoryChips(selected: topics) { c, on in if on { topics.insert(c) } else { topics.remove(c) } }
-                } header: { FormHeader(L("welcome.topics")) } footer: { FormFooter(L("welcome.topicsHint")) }
+                } header: { FormHeader(L("welcome.topics")) }
                 Section {
                     ForEach(Activation.accessibilityNeeds, id: \.self) { n in
                         Toggle(Lk("access.need", n), isOn: Binding(get: { access.contains(n) }, set: { if $0 { access.insert(n) } else { access.remove(n) } }))
                     }
-                } header: { FormHeader(L("welcome.access")) } footer: { FormFooter(L("welcome.accessHint")) }
+                } header: { FormHeader(L("welcome.access")) }
                 Section {
                     // One row per choice rather than an inline Picker with its label hidden: the hidden label
                     // was reported as clipped text. The header names the choice.
@@ -88,9 +88,6 @@ struct WelcomeSheet: View {
                     }
                     .buttonStyle(.opPrimary)
                     .accessibilityIdentifier("welcome.save")
-                    Button(L("welcome.skip")) { Task { await skip() } }
-                        .buttonStyle(.opSecondary)
-                        .accessibilityIdentifier("welcome.skip")
                 }
                 .listRowBackground(Color.clear)
                 .disabled(busy)

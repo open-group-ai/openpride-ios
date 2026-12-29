@@ -1,13 +1,12 @@
 import Foundation
 
 enum AppTab: String, CaseIterable, Identifiable, Hashable {
-    case home, discover, inbox, myLife, community, news
+    case home, discover, community, news, myLife
     var id: String { rawValue }
     var title: String { L("tab.\(rawValue)") }
     var systemImage: String {
         switch self {
         case .home: "house"
-        case .inbox: "tray"
         case .discover: "sparkle.magnifyingglass"
         case .community: "person.3"
         case .news: "newspaper"
@@ -29,6 +28,7 @@ enum Route: Hashable {
     case saved
     case plans
     case notifications
+    case inbox
     case profile
     case privacy
     case blocks
@@ -64,7 +64,7 @@ enum DeepLink: Equatable {
             case .group, .groups: return .community
             case .news: return .news
             case .capture, .captureResume: return .home
-            case .rsvps, .saved, .plans, .notifications, .profile, .privacy, .blocks, .passport, .passportShared, .plan, .planInvite, .workflows, .workflowRun, .follows, .posterIntake: return .myLife
+            case .rsvps, .saved, .plans, .notifications, .inbox, .profile, .privacy, .blocks, .passport, .passportShared, .plan, .planInvite, .workflows, .workflowRun, .follows, .posterIntake: return .myLife
             }
         }
     }

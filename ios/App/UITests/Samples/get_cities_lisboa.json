@@ -1,0 +1,292 @@
+{
+ "city": {
+  "id": "9864a212-90c2-52f3-893e-051c6c78aa8f",
+  "slug": "lisboa",
+  "name": "Lisboa",
+  "country": "PT",
+  "timezone": "Europe/Lisbon",
+  "locale": "pt-PT",
+  "currency": "EUR",
+  "lat": 38.72,
+  "lng": -9.14,
+  "launch_status": "live",
+  "is_demo": false,
+  "aliases": [
+   "Lisbon"
+  ]
+ },
+ "neighborhoods": [],
+ "thisWeek": [
+  {
+   "id": "13df6c06-a27d-5a14-8496-5fe533dbabdd",
+   "slug": "lantern-walk",
+   "title": "Lantern walk by the river",
+   "summary": "",
+   "category": "pride",
+   "starts_at": "@+1d19h@",
+   "ends_at": "@+1d21h@",
+   "timezone": "Europe/Lisbon",
+   "venue_name": "Ribeira das Naus",
+   "city": "Lisboa",
+   "country": "PT",
+   "lat": 38.71,
+   "lng": -9.14,
+   "status": "published",
+   "visibility": "public",
+   "accessibility": [
+    "step_free",
+    "quiet_space"
+   ],
+   "age_suitability": "all",
+   "is_free": true,
+   "cost_min": null,
+   "cost_max": null,
+   "currency": "EUR",
+   "alcohol_free": true,
+   "family_friendly": true,
+   "languages": [
+    "pt",
+    "en"
+   ],
+   "capacity": null,
+   "ticket_url": null,
+   "source_url": null,
+   "source_kind": "organizer",
+   "image_url": null,
+   "image_alt": null,
+   "last_verified_at": "@-20h@",
+   "is_demo": false,
+   "cancel_reason": null,
+   "org_name": "Rainbow Lisbon Walks",
+   "org_slug": "rainbow-lisbon-walks",
+   "org_verification": "verified",
+   "going_count": 84
+  },
+  {
+   "id": "059ad213-34e4-552f-ac50-329926a50f76",
+   "slug": "tuesday-choir-open",
+   "title": "Open choir rehearsal",
+   "summary": "",
+   "category": "arts",
+   "starts_at": "@+2d20h@",
+   "ends_at": "@+2d22h@",
+   "timezone": "Europe/Lisbon",
+   "venue_name": "Casa do Largo",
+   "city": "Lisboa",
+   "country": "PT",
+   "lat": 38.71,
+   "lng": -9.14,
+   "status": "published",
+   "visibility": "public",
+   "accessibility": [],
+   "age_suitability": "all",
+   "is_free": true,
+   "cost_min": null,
+   "cost_max": null,
+   "currency": "EUR",
+   "alcohol_free": true,
+   "family_friendly": false,
+   "languages": [
+    "pt",
+    "en"
+   ],
+   "capacity": null,
+   "ticket_url": null,
+   "source_url": null,
+   "source_kind": "organizer",
+   "image_url": null,
+   "image_alt": null,
+   "last_verified_at": "@-20h@",
+   "is_demo": false,
+   "cancel_reason": null,
+   "org_name": "Tuesday Choir",
+   "org_slug": "tuesday-choir",
+   "org_verification": "verified",
+   "going_count": 31
+  },
+  {
+   "id": "81b35349-2326-59fe-a3cb-59cdf1c3eadb",
+   "slug": "drag-bingo",
+   "title": "Drag bingo night",
+   "summary": "",
+   "category": "party",
+   "starts_at": "@+3d21h@",
+   "ends_at": "@+3d23h@",
+   "timezone": "Europe/Lisbon",
+   "venue_name": "Teatro da Esquina",
+   "city": "Lisboa",
+   "country": "PT",
+   "lat": 38.71,
+   "lng": -9.14,
+   "status": "published",
+   "visibility": "public",
+   "accessibility": [],
+   "age_suitability": "18+",
+   "is_free": false,
+   "cost_min": "8.00",
+   "cost_max": "8.00",
+   "currency": "EUR",
+   "alcohol_free": false,
+   "family_friendly": false,
+   "languages": [
+    "pt",
+    "en"
+   ],
+   "capacity": null,
+   "ticket_url": null,
+   "source_url": null,
+   "source_kind": "organizer",
+   "image_url": null,
+   "image_alt": null,
+   "last_verified_at": "@-20h@",
+   "is_demo": false,
+   "cancel_reason": null,
+   "org_name": "Sala Azul",
+   "org_slug": "sala-azul",
+   "org_verification": "verified",
+   "going_count": 120
+  }
+ ],
+ "free": [
+  {
+   "id": "87de2fe1-3248-571e-9530-1e4084c7d501",
+   "slug": "family-picnic",
+   "title": "Families in the park",
+   "summary": "",
+   "category": "family",
+   "starts_at": "@+4d12h@",
+   "ends_at": null,
+   "timezone": "Europe/Lisbon",
+   "venue_name": "Jardim da Estrela",
+   "city": "Lisboa",
+   "country": "PT",
+   "lat": 38.71,
+   "lng": -9.14,
+   "status": "published",
+   "visibility": "public",
+   "accessibility": [],
+   "age_suitability": "all",
+   "is_free": true,
+   "cost_min": null,
+   "cost_max": null,
+   "currency": "EUR",
+   "alcohol_free": true,
+   "family_friendly": true,
+   "languages": [
+    "pt",
+    "en"
+   ],
+   "capacity": null,
+   "ticket_url": null,
+   "source_url": null,
+   "source_kind": "organizer",
+   "image_url": null,
+   "image_alt": null,
+   "last_verified_at": "@-20h@",
+   "is_demo": false,
+   "cancel_reason": null,
+   "org_name": "Rainbow Families Circle",
+   "org_slug": "rainbow-families-circle",
+   "org_verification": "verified",
+   "going_count": 46
+  }
+ ],
+ "places": [
+  {
+   "id": "d7f5e598-1dc2-5064-ad2a-b2c915251c42",
+   "slug": "livraria-prisma",
+   "name": "Livraria Prisma",
+   "kind": "bookshop",
+   "description": null,
+   "city_id": "9864a212-90c2-52f3-893e-051c6c78aa8f",
+   "neighborhood": "Príncipe Real",
+   "address": "Príncipe Real",
+   "lat": 38.71,
+   "lng": -9.14,
+   "website": null,
+   "languages": [
+    "pt-PT",
+    "en"
+   ],
+   "accessibility": {
+    "step_free": {
+     "value": true,
+     "evidence": "Organiser",
+     "checkedAt": "2026-12-10"
+    }
+   },
+   "queer_owned": true,
+   "status": "active",
+   "is_demo": false
+  },
+  {
+   "id": "34ba2850-6bea-5a2c-940b-a7561be170af",
+   "slug": "café-aurora",
+   "name": "Café Aurora",
+   "kind": "cafe",
+   "description": null,
+   "city_id": "9864a212-90c2-52f3-893e-051c6c78aa8f",
+   "neighborhood": "Arroios",
+   "address": "Arroios",
+   "lat": 38.71,
+   "lng": -9.14,
+   "website": null,
+   "languages": [
+    "pt-PT",
+    "en"
+   ],
+   "accessibility": {
+    "step_free": {
+     "value": true,
+     "evidence": "Organiser",
+     "checkedAt": "2026-12-10"
+    }
+   },
+   "queer_owned": true,
+   "status": "active",
+   "is_demo": false
+  }
+ ],
+ "organizations": [
+  {
+   "id": "04d5fdd0-6193-599a-81c9-829ef924ab0b",
+   "slug": "rainbow-lisbon-walks",
+   "name": "Rainbow Lisbon Walks",
+   "kind": "community",
+   "description": null,
+   "website": null,
+   "city": "Lisboa",
+   "country": "PT",
+   "logo_url": null,
+   "queer_owned": true,
+   "verification": "verified",
+   "is_demo": false
+  }
+ ],
+ "resources": [],
+ "news": [],
+ "counts": {
+  "events": 42,
+  "places": 18,
+  "organizations": 9,
+  "resources": 5
+ },
+ "freshness": {
+  "fresh": 58,
+  "aging": 3,
+  "stale": 1,
+  "unknown": 0,
+  "last_checked_at": "@-5h@"
+ },
+ "quality": {
+  "score": 91,
+  "completeness": 0.9,
+  "freshness": 0.95,
+  "source_confidence": 0.9,
+  "listings": 62,
+  "minimum_listings": 25,
+  "meets_minimum_density": true,
+  "basis": "x"
+ },
+ "notes": {}
+}

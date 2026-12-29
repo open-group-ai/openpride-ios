@@ -7,7 +7,11 @@ struct OpenPrideApp: App {
     init() {
         FontStyle.register()
         FontStyle.applyAppearance()
+        #if DEBUG && targetEnvironment(simulator)
+        _app = State(initialValue: SampleAPI.appModel())
+        #else
         _app = State(initialValue: AppModel())
+        #endif
     }
 
     var body: some Scene {
@@ -15,6 +19,9 @@ struct OpenPrideApp: App {
             RootView()
                 .environment(app)
                 .tint(OP.C.accent)
+                #if DEBUG && targetEnvironment(simulator)
+                .preferredColorScheme(SampleAPI.scheme)
+                #endif
                 .task {
                     #if DEBUG
                     // QA only: `-OPInitialLink openpride://news` opens a screen without the system URL prompt.

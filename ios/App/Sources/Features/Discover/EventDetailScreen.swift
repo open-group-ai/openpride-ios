@@ -24,15 +24,24 @@ struct EventDetailScreen: View {
 
     var body: some View {
         ScrollView {
-            StateSwitch(state: state, retry: load) { d in content(d) }
-                .padding(OP.S.gutter)
-                .frame(maxWidth: 760)
-                .frame(maxWidth: .infinity)
+            StateSwitch(state: state, retry: load) { d in
+                VStack(spacing: 0) {
+                    EventCover(event: d.event).frame(height: 230)
+                    content(d)
+                        .padding(OP.S.gutter)
+                        .frame(maxWidth: 760)
+                        .frame(maxWidth: .infinity)
+                }
+            }
         }
         .accessibilityIdentifier("event.detail")
         .background(OP.C.bg)
-        .navigationTitle(state.value?.event.title ?? L("event.title"))
+        .safeAreaInset(edge: .bottom, spacing: 0) { if let d = state.value { attendBar(d) } }
+        // The title stands under the picture; repeating it in the bar would only cut it off.
+        .navigationTitle(L("event.title"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbar { if let e = state.value?.event { ToolbarItemGroup(placement: .topBarTrailing) { saveButton(e); shareButton(e) } } }
         .task(id: app.sessionEpoch) { state = .loading; seriesError = nil; followingSeries = false; await load() }
         .refreshable { await load() }
         .sheet(isPresented: $showReport) {
@@ -54,22 +63,8 @@ struct EventDetailScreen: View {
     @ViewBuilder private func content(_ d: EventDetailResponse) -> some View {
         let e = d.event
         VStack(alignment: .leading, spacing: OP.S.l) {
-            if let s = e.imageUrl, let url = URL(string: s) {
-                AsyncImage(url: url) { img in img.resizable().scaledToFill() } placeholder: { OP.C.bg3 }
-                    .frame(height: 200).frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: OP.R.lg))
-                    .accessibilityLabel(e.imageAlt ?? "")
-                    .accessibilityHidden(e.imageAlt == nil)
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: OP.S.xs) { eventBadges(e) }
-                    .fixedSize(horizontal: true, vertical: false)
-                VStack(alignment: .leading, spacing: OP.S.xs) { eventBadges(e) }
-            }
-            Text(e.title).font(OP.F.h1).accessibilityAddTraits(.isHeader)
-            if e.isDemo == true {
-                Text(L("event.demoNote")).font(OP.F.sub).foregroundStyle(OP.C.amber)
-            }
+            Flow { eventBadges(e) }
+            Text(e.title).font(OP.F.hero).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             if e.isCancelled, let r = e.cancelReason, !r.isEmpty {
                 Text(r).font(OP.F.sub).foregroundStyle(OP.C.red)
             }
@@ -80,44 +75,50 @@ struct EventDetailScreen: View {
                     .accessibilityIdentifier("event.staleUnlisted")
             }
 
-            VStack(alignment: .leading, spacing: OP.S.s) {
+            if let slug = e.orgSlug, let name = e.orgName {
+                NavigationLink(value: Route.organization(slug)) {
+                    HStack(spacing: OP.S.s) {
+                        InitialsAvatar(name: name, size: 36)
+                        Text(name).font(OP.F.bodyBold).foregroundStyle(OP.C.ink).multilineTextAlignment(.leading)
+                        if e.orgVerification == "verified" { Image(systemName: "checkmark.seal.fill").foregroundStyle(OP.C.accent).accessibilityLabel(L("org.verified")) }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").foregroundStyle(OP.C.sub).accessibilityHidden(true)
+                    }
+                    .frame(minHeight: OP.S.touch)
+                    .contentShape(Rectangle())
+                }.buttonStyle(.opPress)
+            }
+
+            VStack(alignment: .leading, spacing: OP.S.m) {
                 info("calendar", dateRange(e))
-                if let place = [e.venueName, e.city, e.country].compactMap({ $0 }).filter({ !$0.isEmpty }).joined(separator: ", ").nilIfEmpty {
+                if let place = [e.venueName, e.city].compactMap({ $0 }).filter({ !$0.isEmpty }).joined(separator: ", ").nilIfEmpty {
                     info("mappin.and.ellipse", place)
                 }
                 if let addr = e.addressPrivate, !addr.isEmpty { info("lock.open", addr) }
                 else if e.hasPrivateAddress == true { info("lock", L("event.addressAfterRSVP")) }
-                info("eurosign.circle", L10n.price(e))
-                if let age = e.ageSuitability, age != "all" { info("person.badge.shield.checkmark", Lf("event.age %@", age)) }
-                else { info("person.3", L("event.allAges")) }
-                if let langs = e.languages, !langs.isEmpty { info("character.bubble", L10n.languages(langs)) }
-                if let acc = e.accessibility, !acc.isEmpty { info("figure.roll", acc.map { $0.replacingOccurrences(of: "_", with: " ") }.joined(separator: ", ")) }
-                if e.familyFriendly == true { info("figure.2.and.child.holdinghands", L("event.family")) }
-                if e.alcoholFree == true { info("drop", L("event.alcoholFree")) }
-                if let n = e.goingCount, n > 0 { info("person.2", Lf("event.going %lld", n)) }
             }.opCard()
 
-            if let slug = e.orgSlug, let name = e.orgName {
-                NavigationLink(value: Route.organization(slug)) {
-                    HStack {
-                        Label(name, systemImage: "building.2").font(OP.F.bodyBold)
-                        if e.orgVerification == "verified" { Image(systemName: "checkmark.seal.fill").foregroundStyle(OP.C.accent).accessibilityLabel(L("org.verified")) }
-                        Spacer()
-                        Image(systemName: "chevron.right").foregroundStyle(OP.C.sub)
-                    }.opCard()
-                }.buttonStyle(.plain)
-            }
-
-            if let sources = e.alsoListedBy, !sources.isEmpty { alsoListedBy(sources) }
-
-            if let series = d.series { seriesOptions(series) }
             actions(d)
+
+            Flow {
+                FactChip(text: L10n.price(e), symbol: "eurosign.circle")
+                if e.isExternal { FactChip(text: L(e.sourceKind == "openparty" ? "event.source.openparty" : "event.source.external"), symbol: "arrow.up.right.square") }
+                if let age = e.ageSuitability, age != "all" { FactChip(text: Lf("event.age %@", age), symbol: "person.badge.shield.checkmark") }
+                else { FactChip(text: L("event.allAges"), symbol: "person.2") }
+                if e.familyFriendly == true { FactChip(text: L("event.family"), symbol: "figure.2.and.child.holdinghands") }
+                if e.alcoholFree == true { FactChip(text: L("event.alcoholFree"), symbol: "drop") }
+                if let langs = e.languages, !langs.isEmpty { FactChip(text: L10n.languages(langs), symbol: "character.bubble") }
+                ForEach(e.accessibility ?? [], id: \.self) { FactChip(text: L10n.accessibility($0), symbol: "figure.roll") }
+                if e.capacity == nil, let n = e.goingCount, n > 0 { FactChip(text: Lf("event.going %lld", n), symbol: "checkmark.circle") }
+            }
 
             if let s = e.summary, !s.isEmpty { Text(s).font(OP.F.bodyBold) }
             if let desc = e.description, !desc.isEmpty { Text(desc).font(OP.F.body).foregroundStyle(OP.C.ink) }
 
             // Ways to attend: hidden when the format is unknown, or for a plain in-person event without options.
             if !e.isCancelled { AttendOptionsSection(event: e) { safari = IdentifiableURL(url: $0) } }
+
+            if let series = d.series { seriesOptions(series) }
 
             // Absent (switched off) or empty → nothing is shown.
             if let p = e.practical, !p.isEmpty {
@@ -130,6 +131,8 @@ struct EventDetailScreen: View {
                 if let volunteerError { InlineError(error: volunteerError) }
                 ForEach(roles) { r in volunteerRole(r, event: e) }
             }
+
+            if let sources = e.alsoListedBy, !sources.isEmpty { alsoListedBy(sources) }
 
             Button { showReport = true } label: {
                 Label(L("report.action"), systemImage: "flag").font(OP.F.sub).frame(minHeight: OP.S.touch)
@@ -203,56 +206,36 @@ struct EventDetailScreen: View {
         }.opCard()
     }
 
+    /// Two quiet choices under the facts. Attending stays in the bar at the bottom.
     @ViewBuilder private func actions(_ d: EventDetailResponse) -> some View {
         let e = d.event
-        VStack(alignment: .leading, spacing: OP.S.s) {
-            if e.isExternal && !e.isCancelled {
-                VStack(alignment: .leading, spacing: OP.S.xs) {
-                    Label(e.sourceKind == "openparty" ? L("event.source.openparty") : L("event.source.external"), systemImage: "arrow.up.right.square")
-                        .font(OP.F.subBold)
-                    Text(L("event.source.rsvpThere")).font(OP.F.caption).foregroundStyle(OP.C.sub)
-                    if let link = (e.ticketUrl ?? e.sourceUrl).flatMap(URL.init(string:)) {
-                        Button(L("event.source.open")) { safari = IdentifiableURL(url: link) }.buttonStyle(.opSecondary)
-                    }
-                }.opCard()
-            } else if !e.isCancelled {
-                rsvpBlock(d)
-            }
-            if let actionError { InlineError(error: actionError) }
-            if app.isSignedIn && !e.isCancelled {
-                Button { showAddToPlan = true } label: { Label(L("addToPlan.action"), systemImage: "list.bullet.rectangle.portrait") }
-                    .buttonStyle(.opSecondary)
-                    .accessibilityIdentifier("event.addToPlan")
-            }
-            // Side by side when the labels fit on one line each; stacked otherwise (long
-            // translations, large text), so a label is never broken mid-word.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: OP.S.s) {
-                    saveButton(e, compact: true)
-                    if !e.isCancelled { calendarMenu(d, compact: true) }
-                    shareButton(e, compact: true)
-                }
-                VStack(spacing: OP.S.s) {
-                    saveButton(e, compact: false)
-                    if !e.isCancelled { calendarMenu(d, compact: false) }
-                    shareButton(e, compact: false)
+        if let actionError { InlineError(error: actionError) }
+        if !e.isCancelled {
+            TileRow {
+                calendarMenu(d)
+                if app.isSignedIn {
+                    Button { showAddToPlan = true } label: { ActionTile(title: L("addToPlan.action"), symbol: "list.bullet.rectangle.portrait") }
+                        .accessibilityIdentifier("event.addToPlan")
                 }
             }
         }
     }
 
-    private func saveButton(_ e: Event, compact: Bool) -> some View {
+    private func saveButton(_ e: Event) -> some View {
         Button {
             Task { await toggleSave(e) }
         } label: {
-            Label(saved ? L("event.saved") : L("event.save"), systemImage: saved ? "bookmark.fill" : "bookmark")
-                .fixedSize(horizontal: compact, vertical: false)
+            Image(systemName: saved ? "bookmark.fill" : "bookmark")
+                .contentTransition(.symbolEffect(.replace))
+                .frame(minWidth: OP.S.touch, minHeight: OP.S.touch)
         }
-        .buttonStyle(.opSecondary)
+        .sensoryFeedback(.selection, trigger: saved)
+        .accessibilityLabel(L("event.save"))
         .accessibilityValue(saved ? L("a11y.on") : L("a11y.off"))
+        .accessibilityIdentifier("event.save")
     }
 
-    private func calendarMenu(_ d: EventDetailResponse, compact: Bool) -> some View {
+    private func calendarMenu(_ d: EventDetailResponse) -> some View {
         let e = d.event
         return Menu {
             if e.startDate != nil {
@@ -262,42 +245,58 @@ struct EventDetailScreen: View {
             ShareLink(item: app.api.calendarURL(eventId: e.id)) {
                 Label(L("calendar.shareIcs"), systemImage: "doc.badge.arrow.up")
             }
-        } label: {
-            Label(L("event.calendar"), systemImage: "calendar.badge.plus")
-                .fixedSize(horizontal: compact, vertical: false)
-        }
-        .buttonStyle(.opSecondary)
+        } label: { ActionTile(title: L("event.calendar"), symbol: "calendar.badge.plus") }
         .accessibilityIdentifier("event.calendar")
     }
 
-    @ViewBuilder private func shareButton(_ e: Event, compact: Bool) -> some View {
-        let url = app.environment.web("/events/\(e.slug)")
-        if compact {
-            ShareLink(item: url) { Image(systemName: "square.and.arrow.up") }
-                .buttonStyle(.opSecondary)
-                // The style adds horizontal padding; size the whole button so it never overflows the row.
-                .frame(width: OP.S.touch + 2 * OP.S.m)
-                .accessibilityLabel(L("common.share"))
-        } else {
-            ShareLink(item: url) { Label(L("common.share"), systemImage: "square.and.arrow.up") }
-                .buttonStyle(.opSecondary)
+    private func shareButton(_ e: Event) -> some View {
+        ShareLink(item: app.environment.web("/events/\(e.slug)")) {
+            Image(systemName: "square.and.arrow.up").frame(minWidth: OP.S.touch, minHeight: OP.S.touch)
+        }
+        .accessibilityLabel(L("common.share"))
+    }
+
+    /// The one main action, always within reach of the thumb.
+    @ViewBuilder private func attendBar(_ d: EventDetailResponse) -> some View {
+        let e = d.event
+        if !e.isCancelled, !e.isExternal || (e.ticketUrl ?? e.sourceUrl).flatMap(URL.init(string:)) != nil {
+            VStack(spacing: OP.S.xs) {
+                if e.isExternal {
+                    if let link = (e.ticketUrl ?? e.sourceUrl).flatMap(URL.init(string:)) {
+                        Button { safari = IdentifiableURL(url: link) } label: { Label(L("event.source.open"), systemImage: "arrow.up.right.square") }
+                            .buttonStyle(.opPrimary)
+                    }
+                } else { rsvpBlock(d) }
+            }
+            .padding(.horizontal, OP.S.gutter).padding(.vertical, OP.S.s)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+            .background(.bar)
+            .overlay(alignment: .top) { Rectangle().fill(OP.C.line).frame(height: 1) }
         }
     }
 
     @ViewBuilder private func rsvpBlock(_ d: EventDetailResponse) -> some View {
         let e = d.event
-        VStack(alignment: .leading, spacing: OP.S.xs) {
-            if let rsvp, rsvp == "going" {
-                Label(L("rsvp.going"), systemImage: "checkmark.circle.fill").font(OP.F.bodyBold).foregroundStyle(OP.C.green)
-            } else if rsvp == "waitlist" {
-                Label(L("rsvp.waitlist"), systemImage: "hourglass").font(OP.F.bodyBold).foregroundStyle(OP.C.amber)
+        let going = rsvp == "going", waiting = rsvp == "waitlist"
+        AdaptiveRow(spacing: OP.S.m) {
+            // Without a line to show, the column would still push the button off centre.
+            if going || waiting || e.capacity != nil {
+                VStack(alignment: .leading, spacing: 2) {
+                    if going {
+                        Label(L("rsvp.going"), systemImage: "checkmark.circle.fill").font(OP.F.bodyBold).foregroundStyle(OP.C.green)
+                    } else if waiting {
+                        Label(L("rsvp.waitlist"), systemImage: "hourglass").font(OP.F.bodyBold).foregroundStyle(OP.C.amber)
+                    }
+                    if let cap = e.capacity {
+                        Text(Lf("event.capacity %lld %lld", e.goingCount ?? 0, cap)).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                        if let w = d.waitlist, w > 0 { Text(Lf("event.waitlistCount %lld", w)).font(OP.F.caption).foregroundStyle(OP.C.sub) }
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
-            if let cap = e.capacity {
-                Text(Lf("event.capacity %lld %lld", e.goingCount ?? 0, cap)).font(OP.F.caption).foregroundStyle(OP.C.sub)
-                if let w = d.waitlist, w > 0 { Text(Lf("event.waitlistCount %lld", w)).font(OP.F.caption).foregroundStyle(OP.C.sub) }
-            }
-            if rsvp == "going" || rsvp == "waitlist" {
-                Button(rsvp == "waitlist" ? L("rsvp.leaveWaitlist") : L("rsvp.cancel")) { Task { await setRSVP(e, going: false) } }
+            if going || waiting {
+                Button(waiting ? L("rsvp.leaveWaitlist") : L("rsvp.cancel")) { Task { await setRSVP(e, going: false) } }
                     .buttonStyle(.opSecondary).disabled(busy)
             } else {
                 let full = (e.capacity ?? Int.max) <= (e.goingCount ?? 0)
@@ -310,10 +309,18 @@ struct EventDetailScreen: View {
                 .accessibilityIdentifier("event.rsvp")
             }
         }
+        .sensoryFeedback(.success, trigger: going) { _, now in now }
+        .animation(.snappy, value: rsvp)
     }
 
     private func info(_ icon: String, _ text: String) -> some View {
-        Label { Text(text).font(OP.F.body) } icon: { Image(systemName: icon).foregroundStyle(OP.C.accent) }
+        HStack(spacing: OP.S.s) {
+            Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(OP.C.accent)
+                .frame(width: 40, height: 40).background(OP.C.accentSoft, in: RoundedRectangle(cornerRadius: OP.R.sm))
+                .accessibilityHidden(true)
+            Text(text).font(OP.F.bodyBold).foregroundStyle(OP.C.ink).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func dateRange(_ e: Event) -> String {

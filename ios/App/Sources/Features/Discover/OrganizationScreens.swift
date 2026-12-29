@@ -34,16 +34,21 @@ struct OrganizationsScreen: View {
 struct OrgRow: View {
     let org: Organization
     var body: some View {
-        VStack(alignment: .leading, spacing: OP.S.xxs) {
-            HStack(spacing: OP.S.xs) {
-                Text(org.name).font(OP.F.headline)
-                if org.verification == "verified" { Image(systemName: "checkmark.seal.fill").foregroundStyle(OP.C.accent).accessibilityLabel(L("org.verified")) }
-                if org.isDemo == true { DemoBadge() }
-            }
-            HStack(spacing: OP.S.xs) {
-                if let k = org.kind { Text(L("org.kind.\(k)")).font(OP.F.caption).foregroundStyle(OP.C.sub) }
-                if let c = org.city { Text("· \(c)").font(OP.F.caption).foregroundStyle(OP.C.sub) }
-                if org.queerOwned == true { Badge(text: L("org.queerOwned"), tone: .accent) }
+        HStack(spacing: OP.S.s) {
+            InitialsAvatar(name: org.name, size: 44)
+            VStack(alignment: .leading, spacing: OP.S.xxs) {
+                HStack(spacing: OP.S.xs) {
+                    Text(org.name).font(OP.F.headline)
+                    if org.verification == "verified" { Image(systemName: "checkmark.seal.fill").foregroundStyle(OP.C.accent).accessibilityLabel(L("org.verified")) }
+                }
+                Text([org.kind.map { L("org.kind.\($0)") }, org.city].compactMap { $0?.nilIfEmpty }.joined(separator: " · "))
+                    .font(OP.F.caption).foregroundStyle(OP.C.sub)
+                if org.queerOwned == true || org.isDemo == true {
+                    Flow {
+                        if org.queerOwned == true { Badge(text: L("org.queerOwned"), tone: .accent) }
+                        if org.isDemo == true { DemoBadge() }
+                    }
+                }
             }
         }
         .frame(minHeight: OP.S.touch, alignment: .leading)
@@ -82,7 +87,7 @@ struct OrganizationDetailScreen: View {
                     if let actionError { InlineError(error: actionError) }
                     if let events = d.events, !events.isEmpty {
                         SectionHeader(title: L("org.events"))
-                        ForEach(events) { e in NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain) }
+                        ForEach(events) { e in NavigationLink(value: Route.event(e.slug)) { EventRow(event: e) }.buttonStyle(.opPress) }
                     }
                     if let groups = d.groups, !groups.isEmpty {
                         SectionHeader(title: L("org.groups"))

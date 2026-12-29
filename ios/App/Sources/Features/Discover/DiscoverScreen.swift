@@ -15,22 +15,20 @@ struct DiscoverScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: OP.S.m) {
-                // Photo tiles filter by city in one tap (tap again to clear), like the web city cards.
-                HStack(spacing: OP.S.s) {
-                    cityTile("Lisboa", "/img/lisboa.webp")
-                    cityTile("Porto", "/img/porto.webp")
-                }
-                HStack(alignment: .center, spacing: OP.S.s) {
-                    Text(L("discover.photoCredits")).font(.caption2).foregroundStyle(OP.C.sub)
-                        .lineLimit(2).minimumScaleFactor(0.8).dynamicTypeSize(...DynamicTypeSize.xLarge)
-                    Spacer(minLength: 0)
+                HStack {
+                    SectionHeader(title: L("cities.title"))
                     NavigationLink(value: Route.cities) {
                         Text(L("discover.allCities")).font(OP.F.subBold).foregroundStyle(OP.C.accent)
                             .multilineTextAlignment(.trailing)
                             .frame(minWidth: OP.S.touch, minHeight: OP.S.touch, alignment: .trailing)
                             .contentShape(Rectangle())
                     }
-                        .accessibilityIdentifier("discover.cities")
+                    .accessibilityIdentifier("discover.cities")
+                }
+                // Photo tiles filter by city in one tap (tap again to clear), like the web city cards.
+                HStack(spacing: OP.S.s) {
+                    cityTile("Lisboa", .lisboa)
+                    cityTile("Porto", .porto)
                 }
                 // Side by side when they fit; stacked at large text sizes so labels never break mid-word.
                 ViewThatFits(in: .horizontal) {
@@ -48,7 +46,7 @@ struct DiscoverScreen: View {
                             emptyIcon: "calendar", retry: load) { list in
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: OP.S.s)], spacing: OP.S.s) {
                         ForEach(list) { e in
-                            NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.plain)
+                            NavigationLink(value: Route.event(e.slug)) { EventCard(event: e) }.buttonStyle(.opPress)
                         }
                     }
                 }
@@ -91,15 +89,11 @@ struct DiscoverScreen: View {
         .accessibilityIdentifier("discover.empty")
     }
 
-    private func cityTile(_ name: String, _ path: String) -> some View {
+    private func cityTile(_ name: String, _ photo: Photo) -> some View {
         let on = filters.city.caseInsensitiveCompare(name) == .orderedSame
         return Button { withAnimation(.snappy) { filters.city = on ? "" : name } } label: {
-            Color.clear.frame(height: 116)
-                .overlay {
-                    AsyncImage(url: app.environment.web(path), transaction: Transaction(animation: .easeOut(duration: 0.25))) { phase in
-                        if let img = phase.image { img.resizable().scaledToFill() } else { OP.C.accentSoft }
-                    }
-                }
+            Color.clear.frame(height: 124)
+                .overlay { Image(photo.rawValue).resizable().scaledToFill() }
                 .overlay { LinearGradient(colors: [.black.opacity(0.72), .clear], startPoint: .bottom, endPoint: .center) }
                 .overlay(alignment: .bottomLeading) {
                     // A dark chip keeps the name ≥ 4.5:1 over any part of the photo (sky included).
@@ -116,7 +110,7 @@ struct DiscoverScreen: View {
                 .overlay(RoundedRectangle(cornerRadius: OP.R.lg).stroke(on ? OP.C.accent : Color.clear, lineWidth: 3))
                 .contentShape(RoundedRectangle(cornerRadius: OP.R.lg))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.opPress)
         .accessibilityLabel(name)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("discover.city.\(name.lowercased())")
