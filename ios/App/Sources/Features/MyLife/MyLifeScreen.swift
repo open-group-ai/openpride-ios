@@ -15,8 +15,8 @@ struct MyLifeScreen: View {
                 Section {
                     HStack(spacing: OP.S.m) {
                         InitialsAvatar(name: u.chosenName?.nilIfEmpty ?? u.displayName, size: 64)
-                            .padding(4)
-                            .overlay { Circle().stroke(AngularGradient(colors: OP.C.spectrum + [OP.C.spectrum[0]], center: .center), lineWidth: 3) }
+                            .padding(5)
+                            .overlay { Circle().strokeBorder(AngularGradient(colors: OP.C.spectrum + [OP.C.spectrum[0]], center: .center), lineWidth: 3) }
                         VStack(alignment: .leading, spacing: OP.S.xxs) {
                             Text(u.chosenName?.nilIfEmpty ?? u.displayName).font(OP.F.h2)
                                 .accessibilityAddTraits(.isHeader)

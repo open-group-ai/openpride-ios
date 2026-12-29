@@ -280,18 +280,21 @@ struct EventDetailScreen: View {
         let e = d.event
         let going = rsvp == "going", waiting = rsvp == "waitlist"
         AdaptiveRow(spacing: OP.S.m) {
-            VStack(alignment: .leading, spacing: 2) {
-                if going {
-                    Label(L("rsvp.going"), systemImage: "checkmark.circle.fill").font(OP.F.bodyBold).foregroundStyle(OP.C.green)
-                } else if waiting {
-                    Label(L("rsvp.waitlist"), systemImage: "hourglass").font(OP.F.bodyBold).foregroundStyle(OP.C.amber)
+            // Without a line to show, the column would still push the button off centre.
+            if going || waiting || e.capacity != nil {
+                VStack(alignment: .leading, spacing: 2) {
+                    if going {
+                        Label(L("rsvp.going"), systemImage: "checkmark.circle.fill").font(OP.F.bodyBold).foregroundStyle(OP.C.green)
+                    } else if waiting {
+                        Label(L("rsvp.waitlist"), systemImage: "hourglass").font(OP.F.bodyBold).foregroundStyle(OP.C.amber)
+                    }
+                    if let cap = e.capacity {
+                        Text(Lf("event.capacity %lld %lld", e.goingCount ?? 0, cap)).font(OP.F.caption).foregroundStyle(OP.C.sub)
+                        if let w = d.waitlist, w > 0 { Text(Lf("event.waitlistCount %lld", w)).font(OP.F.caption).foregroundStyle(OP.C.sub) }
+                    }
                 }
-                if let cap = e.capacity {
-                    Text(Lf("event.capacity %lld %lld", e.goingCount ?? 0, cap)).font(OP.F.caption).foregroundStyle(OP.C.sub)
-                    if let w = d.waitlist, w > 0 { Text(Lf("event.waitlistCount %lld", w)).font(OP.F.caption).foregroundStyle(OP.C.sub) }
-                }
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .fixedSize(horizontal: false, vertical: true)
             if going || waiting {
                 Button(waiting ? L("rsvp.leaveWaitlist") : L("rsvp.cancel")) { Task { await setRSVP(e, going: false) } }
                     .buttonStyle(.opSecondary).disabled(busy)

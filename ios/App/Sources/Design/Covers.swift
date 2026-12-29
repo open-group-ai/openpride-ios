@@ -156,7 +156,7 @@ struct ActionTile: View {
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, OP.S.xs).padding(.vertical, OP.S.s)
-        .frame(maxWidth: .infinity, minHeight: 76)
+        .frame(maxWidth: .infinity, minHeight: 76, maxHeight: .infinity)
         .background(on ? OP.C.accentSoft : OP.C.card, in: RoundedRectangle(cornerRadius: OP.R.lg))
         .overlay(RoundedRectangle(cornerRadius: OP.R.lg).stroke(on ? OP.C.accent : OP.C.line))
         .contentShape(RoundedRectangle(cornerRadius: OP.R.lg))
@@ -169,7 +169,8 @@ struct TileRow<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: OP.S.xs)) : AnyLayout(HStackLayout(spacing: OP.S.xs))
-        layout { content() }.buttonStyle(.opPress)
+        // As tall as the tallest tile, so a title on two lines does not make the row uneven.
+        layout { content() }.buttonStyle(.opPress).fixedSize(horizontal: false, vertical: true)
     }
 }
 
